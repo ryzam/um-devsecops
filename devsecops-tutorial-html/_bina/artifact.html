@@ -6249,7 +6249,7 @@ ls zap-plan.yaml ringkas-zap.py
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">source alat.sh
 docker network create dast 2&gt;/dev/null
 docker rm -f kedai 2&gt;/dev/null
-docker run -d --name kedai --network dast aspnet-app:latest
+docker run -d --name kedai --network dast -p 127.0.0.1:8080:8080 aspnet-app:latest
 sleep 6
 docker run --rm --network dast curlimages/curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://kedai:8080/
 </code></pre></div>
@@ -6258,12 +6258,13 @@ docker run --rm --network dast curlimages/curl -s -o /dev/null -w &quot;%{http_c
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">source alat.sh
 docker network create dast 2&gt;/dev/null
 docker rm -f kedai 2&gt;/dev/null
-docker run -d --name kedai --network dast laravel-app:latest
+docker run -d --name kedai --network dast -p 127.0.0.1:8080:8080 laravel-app:latest
 sleep 10
 docker run --rm --network dast curlimages/curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://kedai:8080/
 </code></pre></div>
 </div>
-<p>Jawapan <code>200</code> bermakna app boleh dicapai.</p>
+<p>Jawapan <code>200</code> bermakna app boleh dicapai oleh kontena lain dalam rangkaian <code>dast</code>, melalui nama <code>kedai</code>. ZAP sentiasa menggunakan alamat ini (<code>http://kedai:8080</code>).</p>
+<p><code>-p 127.0.0.1:8080:8080</code> pula menerbitkan app ke laptop anda sahaja (bukan ke rangkaian luar), supaya anda boleh membukanya di pelayar Windows: <a href="http://localhost:8080" target="_blank" rel="noopener">http://localhost:8080</a>. Kedua-dua trek menggunakan port hos <strong>8080</strong> dalam modul ini (Trek B menggunakan 8081 dalam Modul 0), supaya pautan dalam laporan ZAP sepadan (lihat Makmal 5.3). Jika <code>docker run</code> memberi <code>port is already allocated</code>, kontena lain sedang memakai port 8080: semak <code>docker ps</code> dan hentikannya dengan <code>docker rm -f &lt;nama&gt;</code>.</p>
 <hr />
 <h2 id="m5-makmal-5-2-imbasan-baseline-pasif"><a class="hl" href="#m5-makmal-5-2-imbasan-baseline-pasif">Makmal 5.2: Imbasan baseline (pasif)</a><label class="done-toggle"><input type="checkbox" data-k="m5-makmal-5-2-imbasan-baseline-pasif" data-m="m5"><span>Selesai</span></label></h2>
 <p><strong>Tujuan.</strong> Lihat apa yang pasif sahaja temui.</p>
@@ -6294,7 +6295,16 @@ python3 ringkas-zap.py zap-hasil/pelan.json
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">explorer.exe &quot;$(wslpath -w zap-hasil/pelan.html)&quot;
 </code></pre></div>
 <p>Laporan itu menyenaraikan setiap isyarat mengikut risiko, dengan URL, parameter, muatan serangan (<em>Attack</em>) dan bukti (<em>Evidence</em>) yang ZAP gunakan. <code>explorer.exe</code> mungkin memulangkan exit code <code>1</code> walaupun fail berjaya dibuka; abaikan. Pada Linux atau macOS, guna <code>xdg-open</code> atau <code>open</code>. Cara yang sama boleh membuka <code>zap-hasil/baseline.html</code>.</p>
+<p><strong>Membuka pautan dalam laporan.</strong> URL dalam laporan menggunakan <code>http://kedai:8080/...</code>, iaitu nama kontena dalam rangkaian Docker. Pelayar Windows tidak mengenali nama <code>kedai</code>, jadi mengklik pautan itu memberi ralat <em>site can't be reached</em>. Dua cara:</p>
+<ol>
+<li><strong>Tukar <code>kedai</code> kepada <code>localhost</code></strong> dalam bar alamat. Contohnya <code>http://kedai:8080/search?q=...</code> menjadi <code>http://localhost:8080/search?q=...</code>. Ini berfungsi kerana app diterbitkan pada <code>127.0.0.1:8080</code> (Makmal 5.1).</li>
+<li><strong>Petakan nama <code>kedai</code> dalam fail hosts Windows</strong> (sekali, perlu PowerShell sebagai <strong>Administrator</strong>), supaya pautan boleh diklik terus:</li>
+</ol>
+<div class="code"><div class="code-bar"><span>powershell</span><button type="button" class="copy">Salin</button></div><pre><code class="language-powershell">Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value &quot;127.0.0.1 kedai&quot;
+</code></pre></div>
+<p>Tutup dan buka semula pelayar selepas menukar fail hosts. Buang baris itu selepas bengkel jika tidak diperlukan lagi. ZAP tidak terkesan: ia berjalan dalam rangkaian Docker dan tetap mencapai <code>kedai:8080</code> melalui nama kontena.</p>
 <blockquote>
+<p>Pautan dengan muatan serangan (contohnya <code>&lt;script&gt;</code> dalam parameter) <strong>akan</strong> dijalankan oleh pelayar apabila dibuka. Itu cara yang baik untuk melihat XSS dengan mata sendiri, tetapi lakukan hanya terhadap app lab pada laptop anda.</p>
 <p>Jika <code>pelan.html</code> tiada, <code>zap-plan.yaml</code> dalam <code>zap-hasil/</code> mungkin salinan lama tanpa langkah laporan HTML. Pastikan anda sudah menarik fail terkini (<code>git pull</code> dalam Makmal 5.1; <code>grep -c pelan.html zap-plan.yaml</code> mesti memberi <code>1</code>), kemudian salin semula dengan <code>cp zap-plan.yaml zap-hasil/</code> dan jalankan pelan sekali lagi.</p>
 </blockquote>
 <p>Buka <code>zap-plan.yaml</code> dan baca: satu <strong>spider</strong> (1 minit), imbasan pasif, satu <strong>imbasan aktif</strong> (had 4 minit) dengan peraturan DOM XSS dimatikan, dan dua laporan (JSON dan HTML). Perhatikan komen yang menerangkan <strong>kenapa</strong> peraturan dimatikan.</p>
@@ -6534,7 +6544,7 @@ git diff --stat
 <div class="trk trk-a">
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">docker rm -f kedai 2&gt;/dev/null
 docker buildx build --provenance=false --sbom=false --load -t aspnet-app:dast aspnet-app
-docker run -d --name kedai --network dast aspnet-app:dast
+docker run -d --name kedai --network dast -p 127.0.0.1:8080:8080 aspnet-app:dast
 sleep 6
 docker run --rm --network dast curlimages/curl -s &quot;http://kedai:8080/search?q=%3Cb%3E&quot; | grep -o &quot;&amp;lt;b&amp;gt;&quot;
 docker run --rm --network dast curlimages/curl -s -o /dev/null -w &quot;traversal: %{http_code}\n&quot; &quot;http://kedai:8080/download?file=../appsettings.json&quot;
@@ -6544,7 +6554,7 @@ docker run --rm --network dast curlimages/curl -s -o /dev/null -w &quot;redirect
 <div class="trk trk-b">
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">docker rm -f kedai 2&gt;/dev/null
 docker buildx build --provenance=false --sbom=false --load -t laravel-app:dast laravel-app
-docker run -d --name kedai --network dast laravel-app:dast
+docker run -d --name kedai --network dast -p 127.0.0.1:8080:8080 laravel-app:dast
 sleep 10
 docker run --rm --network dast curlimages/curl -s &quot;http://kedai:8080/search?q=%3Cb%3E&quot; | grep -o &quot;&amp;lt;b&amp;gt;&quot;
 docker run --rm --network dast curlimages/curl -s -o /dev/null -w &quot;traversal: %{http_code}\n&quot; &quot;http://kedai:8080/download?file=../.env&quot;
