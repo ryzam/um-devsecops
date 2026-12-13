@@ -6220,7 +6220,14 @@ python3 ringkas-zap.py zap-hasil/baseline.json
 zap zap.sh -cmd -autorun /zap/wrk/zap-plan.yaml
 python3 ringkas-zap.py zap-hasil/pelan.json
 </code></pre></div>
-<p>Buka <code>zap-plan.yaml</code> dan baca: satu <strong>spider</strong> (1 minit), imbasan pasif, satu <strong>imbasan aktif</strong> (had 4 minit) dengan peraturan DOM XSS dimatikan, dan satu laporan. Perhatikan komen yang menerangkan <strong>kenapa</strong> peraturan dimatikan.</p>
+<p>Pelan menulis dua laporan ke <code>zap-hasil/</code>: <code>pelan.json</code> (untuk <code>ringkas-zap.py</code>) dan <code>pelan.html</code> (laporan penuh, sama seperti <code>baseline.html</code> dalam Makmal 5.2). Buka laporan HTML dalam pelayar Windows anda dari terminal Ubuntu:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">explorer.exe &quot;$(wslpath -w zap-hasil/pelan.html)&quot;
+</code></pre></div>
+<p>Laporan itu menyenaraikan setiap isyarat mengikut risiko, dengan URL, parameter, muatan serangan (<em>Attack</em>) dan bukti (<em>Evidence</em>) yang ZAP gunakan. <code>explorer.exe</code> mungkin memulangkan exit code <code>1</code> walaupun fail berjaya dibuka; abaikan. Pada Linux atau macOS, guna <code>xdg-open</code> atau <code>open</code>. Cara yang sama boleh membuka <code>zap-hasil/baseline.html</code>.</p>
+<blockquote>
+<p>Jika <code>pelan.html</code> tiada, <code>zap-plan.yaml</code> dalam <code>zap-hasil/</code> mungkin salinan lama tanpa langkah laporan HTML. Salin semula: <code>cp ~/um-devsecops/devsecops-tutorial/modul-5-dast/zap-plan.yaml zap-hasil/</code> dan jalankan pelan sekali lagi.</p>
+</blockquote>
+<p>Buka <code>zap-plan.yaml</code> dan baca: satu <strong>spider</strong> (1 minit), imbasan pasif, satu <strong>imbasan aktif</strong> (had 4 minit) dengan peraturan DOM XSS dimatikan, dan dua laporan (JSON dan HTML). Perhatikan komen yang menerangkan <strong>kenapa</strong> peraturan dimatikan.</p>
 <p>Sementara menunggu, buka terminal kedua dan lihat penggunaan memori: <code>docker stats --no-stream</code>.</p>
 <details>
 <summary>Jawapan jangkaan</summary>
@@ -6475,7 +6482,7 @@ docker run --rm --network dast curlimages/curl -s -o /dev/null -w &quot;POST tan
 </code></pre></div>
 </div>
 <p>Jangkaan: <code>&amp;lt;b&amp;gt;</code> (tag dienkod), <code>traversal: 404</code>, <code>redirect luar: 400</code> (Trek A), <code>POST tanpa token CSRF: 419</code> (Trek B). Kemudian imbas semula:</p>
-<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">rm -f zap-hasil/pelan.json
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">rm -f zap-hasil/pelan.json zap-hasil/pelan.html
 zap zap.sh -cmd -autorun /zap/wrk/zap-plan.yaml
 python3 ringkas-zap.py zap-hasil/pelan.json
 </code></pre></div>
@@ -6765,7 +6772,7 @@ for kod, nama, n, url in sorted(baris, key=lambda b: (-int(b[0]), b[1])):
 print(f&quot;\nJumlah: {len(baris)} jenis isyarat; tinggi {sum(1 for b in baris if b[0] == &#x27;3&#x27;)}, &quot;
       f&quot;sederhana {sum(1 for b in baris if b[0] == &#x27;2&#x27;)}&quot;)
 </code></pre></div></details>
-<details class="file" id="f-modul-5-dast-zap-plan-yaml"><summary><span class="fname">zap-plan.yaml</span><span class="fsize">1.2 KB</span></summary><div class="code"><div class="code-bar"><span>yaml</span><button type="button" class="copy">Salin</button></div><pre><code class="language-yaml"># Pelan ZAP Automation Framework: imbasan aktif yang ringan untuk laptop 8 GB.
+<details class="file" id="f-modul-5-dast-zap-plan-yaml"><summary><span class="fname">zap-plan.yaml</span><span class="fsize">1.4 KB</span></summary><div class="code"><div class="code-bar"><span>yaml</span><button type="button" class="copy">Salin</button></div><pre><code class="language-yaml"># Pelan ZAP Automation Framework: imbasan aktif yang ringan untuk laptop 8 GB.
 # Guna dari folder repo (selepas `source alat.sh`):
 #   cp zap-plan.yaml zap-hasil/ &amp;&amp; zap zap.sh -cmd -autorun /zap/wrk/zap-plan.yaml
 # Ubah URL pada baris &quot;urls&quot; dan &quot;includePaths&quot; jika nama kontena app bukan &quot;kedai&quot;.
@@ -6806,6 +6813,12 @@ jobs:
       template: traditional-json
       reportDir: /zap/wrk
       reportFile: pelan.json
+  # Laporan HTML untuk dibuka dalam pelayar (sama seperti baseline.html)
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: pelan.html
 </code></pre></div></details>
 </section></section>
 <section class="module" id="m6" data-m="m6"><header class="mod-head"><p class="eyebrow">Hari 4 · 9:00 pagi – 1:00 petang</p><h1>Modul 6: CI/CD dan supply chain</h1><div class="mod-prog" data-m="m6"><span class="bar"><i></i></span><span class="lbl"></span></div></header>

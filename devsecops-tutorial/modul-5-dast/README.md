@@ -325,7 +325,17 @@ zap zap.sh -cmd -autorun /zap/wrk/zap-plan.yaml
 python3 ringkas-zap.py zap-hasil/pelan.json
 ```
 
-Buka `zap-plan.yaml` dan baca: satu **spider** (1 minit), imbasan pasif, satu **imbasan aktif** (had 4 minit) dengan peraturan DOM XSS dimatikan, dan satu laporan. Perhatikan komen yang menerangkan **kenapa** peraturan dimatikan.
+Pelan menulis dua laporan ke `zap-hasil/`: `pelan.json` (untuk `ringkas-zap.py`) dan `pelan.html` (laporan penuh, sama seperti `baseline.html` dalam Makmal 5.2). Buka laporan HTML dalam pelayar Windows anda dari terminal Ubuntu:
+
+```bash
+explorer.exe "$(wslpath -w zap-hasil/pelan.html)"
+```
+
+Laporan itu menyenaraikan setiap isyarat mengikut risiko, dengan URL, parameter, muatan serangan (*Attack*) dan bukti (*Evidence*) yang ZAP gunakan. `explorer.exe` mungkin memulangkan exit code `1` walaupun fail berjaya dibuka; abaikan. Pada Linux atau macOS, guna `xdg-open` atau `open`. Cara yang sama boleh membuka `zap-hasil/baseline.html`.
+
+> Jika `pelan.html` tiada, `zap-plan.yaml` dalam `zap-hasil/` mungkin salinan lama tanpa langkah laporan HTML. Salin semula: `cp ~/um-devsecops/devsecops-tutorial/modul-5-dast/zap-plan.yaml zap-hasil/` dan jalankan pelan sekali lagi.
+
+Buka `zap-plan.yaml` dan baca: satu **spider** (1 minit), imbasan pasif, satu **imbasan aktif** (had 4 minit) dengan peraturan DOM XSS dimatikan, dan dua laporan (JSON dan HTML). Perhatikan komen yang menerangkan **kenapa** peraturan dimatikan.
 
 Sementara menunggu, buka terminal kedua dan lihat penggunaan memori: `docker stats --no-stream`.
 
@@ -510,7 +520,7 @@ docker run --rm --network dast curlimages/curl -s -o /dev/null -w "POST tanpa to
 Jangkaan: `&lt;b&gt;` (tag dienkod), `traversal: 404`, `redirect luar: 400` (Trek A), `POST tanpa token CSRF: 419` (Trek B). Kemudian imbas semula:
 
 ```bash
-rm -f zap-hasil/pelan.json
+rm -f zap-hasil/pelan.json zap-hasil/pelan.html
 zap zap.sh -cmd -autorun /zap/wrk/zap-plan.yaml
 python3 ringkas-zap.py zap-hasil/pelan.json
 ```

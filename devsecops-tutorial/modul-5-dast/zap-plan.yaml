@@ -39,3 +39,9 @@ jobs:
       template: traditional-json
       reportDir: /zap/wrk
       reportFile: pelan.json
+  # Laporan HTML untuk dibuka dalam pelayar (sama seperti baseline.html)
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: pelan.html
