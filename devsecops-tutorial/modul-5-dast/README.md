@@ -10,9 +10,192 @@ Dalam modul ini anda akan:
 4. Membaiki XSS, path traversal, open redirect, header keselamatan (dan CSRF pada Laravel), kemudian mengesahkan dengan imbasan semula.
 5. Menetapkan **quality gate** DAST melalui exit code dan fail konfigurasi.
 
-> Prasyarat: [Modul 4](../modul-4-container-iac/README.md) siap; `alat.sh` terkini (fungsi `zap` membawa had memori). Imej `aspnet-app:latest` atau `laravel-app:latest` daripada Modul 0 masih ada (ia mengandungi kod asal yang vulnerable).
+> Prasyarat: [Modul 4](../modul-4-container-iac/README.md) siap; `alat.sh` terkini (fungsi `zap` membawa had memori). Imej `aspnet-app:latest` atau `laravel-app:latest` daripada Modul 0 masih ada (ia mengandungi kod asal yang vulnerable). Jika anda terlupa langkah sebelum ini atau persekitaran sudah hilang, mulakan dengan [Mula dari awal (pilihan)](#mula-dari-awal-pilihan).
 
 > **Amaran.** Jangan sekali-kali menjalankan imbasan aktif terhadap sistem yang bukan milik anda tanpa kebenaran bertulis. Imbasan aktif menghantar muatan serangan sebenar dan boleh mengubah data, menyebabkan ralat atau menjatuhkan app. Lakukan hanya terhadap app ujian.
+
+## Mula dari awal (pilihan)
+
+**Untuk siapa.** Modul 5 boleh berlaku beberapa minggu selepas Modul 4. Dalam tempoh itu anda mungkin terlupa langkah sebelum ini, atau persekitaran sudah hilang: Docker Desktop dimulakan semula atau dipasang semula, imej dipadam (`docker system prune -a`), atau `alat.sh` dan fail modul sudah lama. Bahagian ini mengumpul **semua** yang Modul 5 perlukan daripada Persediaan dan Modul 0 hingga 4, supaya anda boleh bermula di sini.
+
+**Jika persekitaran anda masih utuh**, jalankan **Semakan pantas** sahaja. Jika semua baris `OK`, langkau ke [Teori ringkas](#teori-ringkas). Jika ada baris `TIADA`, lakukan hanya langkah yang disebut pada baris itu, mengikut turutan nombor.
+
+> Lakukan bahagian ini **sebelum** sesi bermula jika boleh: Langkah 3 dan 4 memuat turun imej besar dan membina app, dan jadual di bawah mengandaikan persekitaran sudah sedia.
+
+### Semakan pantas
+
+Buka terminal **Ubuntu (WSL2)** sebagai pengguna biasa anda (bukan `wsl -u root`), dan jalankan blok untuk trek anda:
+
+<div class="trk trk-a" markdown="1">
+
+```bash
+cd ~/devsecops-lab 2>/dev/null || echo "TIADA: folder ~/devsecops-lab (Langkah 2: beritahu instruktur)"
+docker version --format 'OK: Docker {{.Server.Version}}' 2>/dev/null || echo "TIADA: Docker tidak menjawab (Langkah 1)"
+test -d ~/um-devsecops && echo "OK: bahan tutorial ~/um-devsecops" || echo "TIADA: ~/um-devsecops (Langkah 2)"
+test -f ~/devsecops-lab/alat.sh && echo "OK: alat.sh" || echo "TIADA: alat.sh (Langkah 3)"
+docker image inspect ghcr.io/zaproxy/zaproxy:2.17.0 >/dev/null 2>&1 && echo "OK: imej ZAP" || echo "TIADA: imej ZAP (Langkah 3)"
+docker image inspect aspnet-app:latest >/dev/null 2>&1 && echo "OK: imej aspnet-app:latest" || echo "TIADA: imej aspnet-app:latest (Langkah 4)"
+git apply --check -R ~/um-devsecops/devsecops-tutorial/modul-2-sast/aspnet-sast.patch 2>/dev/null && echo "OK: tampalan SAST Modul 2" || echo "TIADA: tampalan SAST Modul 2 (Langkah 5)"
+```
+
+</div>
+
+<div class="trk trk-b" markdown="1">
+
+```bash
+cd ~/devsecops-lab 2>/dev/null || echo "TIADA: folder ~/devsecops-lab (Langkah 2: beritahu instruktur)"
+docker version --format 'OK: Docker {{.Server.Version}}' 2>/dev/null || echo "TIADA: Docker tidak menjawab (Langkah 1)"
+test -d ~/um-devsecops && echo "OK: bahan tutorial ~/um-devsecops" || echo "TIADA: ~/um-devsecops (Langkah 2)"
+test -f ~/devsecops-lab/alat.sh && echo "OK: alat.sh" || echo "TIADA: alat.sh (Langkah 3)"
+docker image inspect ghcr.io/zaproxy/zaproxy:2.17.0 >/dev/null 2>&1 && echo "OK: imej ZAP" || echo "TIADA: imej ZAP (Langkah 3)"
+docker image inspect laravel-app:latest >/dev/null 2>&1 && echo "OK: imej laravel-app:latest" || echo "TIADA: imej laravel-app:latest (Langkah 4)"
+git apply --check -R ~/um-devsecops/devsecops-tutorial/modul-2-sast/laravel-sast.patch 2>/dev/null && echo "OK: tampalan SAST Modul 2" || echo "TIADA: tampalan SAST Modul 2 (Langkah 5)"
+```
+
+</div>
+
+Baris terakhir menyemak sama ada pembaikan SAST Makmal 2.5 (fail ganti atau tampalan, hasilnya sama) sudah ada dalam kod anda (`-R` bermaksud "bolehkah tampalan ini diundur"). Jika `~/um-devsecops` tiada, baris itu juga memberi `TIADA`: lakukan Langkah 2 dahulu, kemudian semak semula.
+
+| Modul 5 perlukan | Asal | Langkah di bawah |
+|---|---|---|
+| Terminal Ubuntu dan Docker berjalan | [Persediaan 1](../00-persediaan/README.md#1-wsl2-dan-docker-desktop) | 1 |
+| Bahan tutorial `~/um-devsecops` terkini, dan repo lab `~/devsecops-lab` (kerja anda, mesti masih ada) | [Persediaan 2](../00-persediaan/README.md#2-repo-lab-dan-bahan-tutorial) | 2 |
+| `alat.sh` terkini, imej ZAP, `python3`, fail modul ini | [Persediaan 3](../00-persediaan/README.md#3-alat-imbasan-melalui-docker) | 3 |
+| Imej `aspnet-app:latest` atau `laravel-app:latest` dengan kod asal yang vulnerable (Makmal 5.1 hingga 5.5) | [Makmal 0.2](../modul-0-pengenalan/README.md#makmal-0-2-jalankan-app-lab) | 4 |
+| Pembaikan SAST dalam kod (tampalan DAST Makmal 5.6 dibina di atasnya) | [Makmal 2.5](../modul-2-sast/README.md#makmal-2-5-baiki-dan-sahkan) | 5 |
+
+### Langkah 1: terminal Ubuntu dan Docker
+
+Mulakan **Docker Desktop** di Windows dan tunggu sehingga enjinnya berjalan. Masuk ke Ubuntu (aplikasi **Ubuntu** dari menu Start, atau `wsl -d Ubuntu` dalam PowerShell), kemudian:
+
+```bash
+cd ~
+whoami
+docker run --rm hello-world
+```
+
+`whoami` mesti nama pengguna Linux anda (bukan `root`), dan `hello-world` mesti mencetak `Hello from Docker!`. Jika `docker` memberi `command not found` atau `Cannot connect to the Docker daemon`, hidupkan semula integrasi WSL dalam Docker Desktop (**Settings → Resources → WSL integration → Ubuntu**), seperti dalam [Persediaan 1](../00-persediaan/README.md#1-wsl2-dan-docker-desktop).
+
+### Langkah 2: bahan tutorial dan repo lab
+
+**Bahan tutorial.** Jika `~/um-devsecops` sudah ada, tarik versi terkini; jika tiada, klon semula:
+
+```bash
+cd ~/um-devsecops && git pull
+```
+
+```bash
+cd ~
+git clone https://github.com/ryzam/um-devsecops.git
+```
+
+**Repo lab.** **Jangan** klon semula `~/devsecops-lab` dan jangan jalankan `git pull` di dalamnya: folder itu ialah kerja anda daripada Modul 1 hingga 4, dan semua langkah di bawah bergantung padanya. Sahkan ia masih ada:
+
+```bash
+cd ~/devsecops-lab
+git log --oneline | head -3
+git status --short
+```
+
+`git log` mesti menunjukkan sejarah repo (sekurang-kurangnya tiga commit), dan `git status` menunjukkan fail yang anda ubah tetapi belum di-commit (contohnya tampalan Modul 2). Jika folder itu sudah tiada atau `git log` memberi `not a git repository`, **berhenti dan beritahu instruktur** sebelum meneruskan.
+
+### Langkah 3: alat.sh, imej ZAP dan fail modul
+
+Salin `alat.sh` terkini (Modul 5 memerlukan fungsi `zap` yang mengehadkan memori), muatkannya, dan tarik imej ZAP. Ini satu-satunya imej alat yang Modul 5 gunakan; imej `curlimages/curl` dalam makmal ditarik secara automatik.
+
+```bash
+cp ~/um-devsecops/devsecops-tutorial/00-persediaan/alat.sh ~/devsecops-lab/
+cd ~/devsecops-lab
+source alat.sh
+docker pull ghcr.io/zaproxy/zaproxy:2.17.0
+python3 --version
+```
+
+`source alat.sh` mesti mencetak baris `alat.sh dimuatkan: ...`, dan `python3 --version` mesti mencetak nombor versi (diperlukan oleh `ringkas-zap.py`). Ingat: `source alat.sh` perlu diulang dalam **setiap** terminal baharu, dari folder `~/devsecops-lab`.
+
+Salin juga fail modul ini ke dalam folder repo sekarang, supaya anda tidak perlu menyalinnya daripada halaman web semasa makmal:
+
+```bash
+cp ~/um-devsecops/devsecops-tutorial/modul-5-dast/{ringkas-zap.py,zap-plan.yaml,aspnet-dast.patch,laravel-dast.patch} ~/devsecops-lab/
+ls ~/devsecops-lab
+```
+
+### Langkah 4: imej app dengan kod asal
+
+Makmal 5.1 hingga 5.5 mengimbas imej `:latest` daripada Makmal 0.2, yang mengandungi kod **asal yang vulnerable**. Jika imej itu hilang, bina semula. Kita bina daripada `git archive HEAD`, iaitu kod yang **sudah di-commit** sahaja: pembaikan SAST Makmal 2.5 tidak pernah di-commit, jadi imej ini tetap vulnerable walaupun folder kerja anda sudah dibaiki.
+
+<div class="trk trk-a" markdown="1">
+
+```bash
+cd ~/devsecops-lab
+rm -rf /tmp/kod-asal && mkdir -p /tmp/kod-asal
+git archive HEAD aspnet-app | tar -x -C /tmp/kod-asal
+docker buildx build --provenance=false --sbom=false --load -t aspnet-app:latest /tmp/kod-asal/aspnet-app
+```
+
+Binaan pertama ≈ 1 minit.
+
+</div>
+
+<div class="trk trk-b" markdown="1">
+
+```bash
+cd ~/devsecops-lab
+rm -rf /tmp/kod-asal && mkdir -p /tmp/kod-asal
+git archive HEAD laravel-app | tar -x -C /tmp/kod-asal
+docker buildx build --provenance=false --sbom=false --load -t laravel-app:latest /tmp/kod-asal/laravel-app
+```
+
+Binaan pertama ≈ 2 minit kerana Composer memuat turun dependency.
+
+</div>
+
+> Jika anda pernah commit pembaikan SAST, `HEAD` sudah dibaiki dan imej ini tidak lagi vulnerable. Gantikan `HEAD` dengan `upstream/main` (remote instruktur yang dinamakan semula dalam Persediaan 4d; semak dengan `git remote -v`), yang menunjuk ke kod asal.
+
+### Langkah 5: pembaikan SAST Modul 2
+
+Tampalan DAST dalam Makmal 5.6 **mengandaikan pembaikan SAST Makmal 2.5 sudah diterapkan**. Pada Trek A, tanpanya `git apply --check aspnet-dast.patch` gagal dengan `patch does not apply`. Pada Trek B tampalan DAST masih boleh diterapkan, tetapi jawapan jangkaan Makmal 5.6 mengandaikan SQL injection dan command injection sudah dibaiki. Lakukan langkah ini hanya jika Semakan pantas memberi `TIADA` untuk tampalan SAST. Sama seperti Makmal 2.5, gantikan fail dengan fail ganti:
+
+<div class="trk trk-a" markdown="1">
+
+```bash
+cd ~/devsecops-lab
+cp ~/um-devsecops/devsecops-tutorial/modul-2-sast/aspnet-Program-baiki.cs aspnet-app/Program.cs
+git diff --stat
+```
+
+</div>
+
+<div class="trk trk-b" markdown="1">
+
+```bash
+cd ~/devsecops-lab
+cp ~/um-devsecops/devsecops-tutorial/modul-2-sast/laravel-web-baiki.php laravel-app/routes/web.php
+git diff --stat
+```
+
+</div>
+
+Fail ganti **menggantikan seluruh fail**. Jika anda pernah mengubah fail itu dengan pembaikan sendiri, simpan kerja anda dalam cawangan lain dahulu seperti dalam Makmal 2.5 (`git switch -c kerja-sendiri && git commit -am "kerja sendiri" && git switch -`). Selepas itu, jalankan semula baris terakhir Semakan pantas: ia mesti memberi `OK`.
+
+**Yang Modul 5 tidak perlukan.** Pembuangan secret (Makmal 1.6), kenaikan versi pakej (Makmal 3.3), Dockerfile selamat (Makmal 4.3), Harbor, fail `hosts`, CA lab dan robot account tidak digunakan dalam modul ini. Kami menyemak bahawa pembaikan SAST dan tampalan DAST boleh diterapkan sama ada perubahan Modul 1, 3 dan 4 itu ada atau tidak.
+
+### Semakan akhir
+
+Jalankan semula **Semakan pantas** untuk trek anda. Semua baris mesti `OK`. Kemudian teruskan ke [Teori ringkas](#teori-ringkas) dan Makmal 5.1.
+
+> Jika anda sudah menerapkan tampalan DAST (contohnya anda pernah memulakan Makmal 5.6), baris tampalan SAST boleh memberi `TIADA` pada Trek A kerana kedua-dua tampalan mengubah baris yang berdekatan. Semak `git diff --stat`: jika `Program.cs` sudah berubah, jangan terapkan tampalan SAST sekali lagi.
+
+### Sebelum Modul 6
+
+Modul 6 memerlukan lebih banyak daripada Modul 5. Jika anda bermula semula di sini, semak perkara ini sebelum Modul 6:
+
+- CA lab dipercayai dan `docker login harbor.lab.test` berjaya: [Persediaan 4b dan 4c](../00-persediaan/README.md#4b-percayai-ca-lab).
+- Imej `:selamat` anda ada di Harbor: [Makmal 4.3](../modul-4-container-iac/README.md#makmal-4-3-binaan-yang-lebih-selamat) dan [Makmal 4.4](../modul-4-container-iac/README.md#makmal-4-4-harbor).
+- Robot account `ci` dan rahsianya: [Makmal 4.6](../modul-4-container-iac/README.md#makmal-4-6-robot-account-untuk-ci).
+- Untuk GitLab CI: identiti Git dan remote `gitlab`: [Persediaan 4d](../00-persediaan/README.md#4d-hantar-repo-lab-ke-gitlab-anda).
+
+---
 
 ## Jadual
 
