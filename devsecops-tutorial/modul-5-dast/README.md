@@ -36,6 +36,7 @@ test -f ~/devsecops-lab/alat.sh && echo "OK: alat.sh" || echo "TIADA: alat.sh (L
 docker image inspect ghcr.io/zaproxy/zaproxy:2.17.0 >/dev/null 2>&1 && echo "OK: imej ZAP" || echo "TIADA: imej ZAP (Langkah 3)"
 docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zaproxy:2.17.0 /home/zap/.ZAP/plugin 2>/dev/null | grep -q pscanrulesBeta && echo "OK: add-on ZAP" || echo "TIADA: add-on ZAP dalam volume zap-home (Langkah 3)"
 docker image inspect aspnet-app:latest >/dev/null 2>&1 && echo "OK: imej aspnet-app:latest" || echo "TIADA: imej aspnet-app:latest (Langkah 4)"
+grep -qs pelan.html ~/devsecops-lab/zap-plan.yaml && test -f ~/devsecops-lab/ringkas-zap.py && echo "OK: fail ZAP dalam repo lab" || echo "TIADA: fail ZAP terkini (Langkah 3: git pull)"
 git apply --check -R ~/um-devsecops/devsecops-tutorial/modul-2-sast/aspnet-sast.patch 2>/dev/null && echo "OK: tampalan SAST Modul 2" || echo "TIADA: tampalan SAST Modul 2 (Langkah 5)"
 ```
 
@@ -51,6 +52,7 @@ test -f ~/devsecops-lab/alat.sh && echo "OK: alat.sh" || echo "TIADA: alat.sh (L
 docker image inspect ghcr.io/zaproxy/zaproxy:2.17.0 >/dev/null 2>&1 && echo "OK: imej ZAP" || echo "TIADA: imej ZAP (Langkah 3)"
 docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zaproxy:2.17.0 /home/zap/.ZAP/plugin 2>/dev/null | grep -q pscanrulesBeta && echo "OK: add-on ZAP" || echo "TIADA: add-on ZAP dalam volume zap-home (Langkah 3)"
 docker image inspect laravel-app:latest >/dev/null 2>&1 && echo "OK: imej laravel-app:latest" || echo "TIADA: imej laravel-app:latest (Langkah 4)"
+grep -qs pelan.html ~/devsecops-lab/zap-plan.yaml && test -f ~/devsecops-lab/ringkas-zap.py && echo "OK: fail ZAP dalam repo lab" || echo "TIADA: fail ZAP terkini (Langkah 3: git pull)"
 git apply --check -R ~/um-devsecops/devsecops-tutorial/modul-2-sast/laravel-sast.patch 2>/dev/null && echo "OK: tampalan SAST Modul 2" || echo "TIADA: tampalan SAST Modul 2 (Langkah 5)"
 ```
 
@@ -62,7 +64,7 @@ Baris terakhir menyemak sama ada pembaikan SAST Makmal 2.5 (fail ganti atau tamp
 |---|---|---|
 | Terminal Ubuntu dan Docker berjalan | [Persediaan 1](../00-persediaan/README.md#1-wsl2-dan-docker-desktop) | 1 |
 | Bahan tutorial `~/um-devsecops` terkini, dan repo lab `~/devsecops-lab` (kerja anda, mesti masih ada) | [Persediaan 2](../00-persediaan/README.md#2-repo-lab-dan-bahan-tutorial) | 2 |
-| `alat.sh` terkini, imej ZAP dan add-on ZAP, `python3`, fail modul ini | [Persediaan 3](../00-persediaan/README.md#3-alat-imbasan-melalui-docker) | 3 |
+| `alat.sh` terkini, imej ZAP dan add-on ZAP, `python3`, `zap-plan.yaml` dan `ringkas-zap.py` (daripada repo lab) | [Persediaan 3](../00-persediaan/README.md#3-alat-imbasan-melalui-docker) | 3 |
 | Imej `aspnet-app:latest` atau `laravel-app:latest` dengan kod asal yang vulnerable (Makmal 5.1 hingga 5.5) | [Makmal 0.2](../modul-0-pengenalan/README.md#makmal-0-2-jalankan-app-lab) | 4 |
 | Pembaikan SAST dalam kod (tampalan DAST Makmal 5.6 dibina di atasnya) | [Makmal 2.5](../modul-2-sast/README.md#makmal-2-5-baiki-dan-sahkan) | 5 |
 
@@ -91,7 +93,7 @@ cd ~
 git clone https://github.com/ryzam/um-devsecops.git
 ```
 
-**Repo lab.** **Jangan** klon semula `~/devsecops-lab` dan jangan jalankan `git pull` di dalamnya: folder itu ialah kerja anda daripada Modul 1 hingga 4, dan semua langkah di bawah bergantung padanya. Sahkan ia masih ada:
+**Repo lab.** **Jangan** klon semula `~/devsecops-lab` dan jangan jalankan `git pull` sesuka hati di dalamnya (Langkah 3 menarik fail ZAP dengan arahan khusus): folder itu ialah kerja anda daripada Modul 1 hingga 4, dan semua langkah di bawah bergantung padanya. Sahkan ia masih ada:
 
 ```bash
 cd ~/devsecops-lab
@@ -101,7 +103,7 @@ git status --short
 
 `git log` mesti menunjukkan sejarah repo (sekurang-kurangnya tiga commit), dan `git status` menunjukkan fail yang anda ubah tetapi belum di-commit (contohnya tampalan Modul 2). Jika folder itu sudah tiada atau `git log` memberi `not a git repository`, **berhenti dan beritahu instruktur** sebelum meneruskan.
 
-### Langkah 3: alat.sh, imej ZAP, add-on ZAP dan fail modul
+### Langkah 3: alat.sh, imej ZAP, add-on ZAP dan fail ZAP
 
 Salin `alat.sh` terkini (Modul 5 memerlukan fungsi `zap` yang mengehadkan memori dan menyimpan add-on dalam volume `zap-home`), muatkannya, tarik imej ZAP, dan sediakan add-on ZAP sekali (≈ 5 minit). Ini satu-satunya imej alat yang Modul 5 gunakan; imej `curlimages/curl` dalam makmal ditarik secara automatik.
 
@@ -116,12 +118,16 @@ python3 --version
 
 `source alat.sh` mesti mencetak baris `alat.sh dimuatkan: ...`, dan `python3 --version` mesti mencetak nombor versi (diperlukan oleh `ringkas-zap.py`). Arahan `zap zap.sh ...` memuat turun add-on ZAP ke dalam volume `zap-home` supaya imbasan baseline dan API tidak perlu memuat turunnya semula setiap kali (lihat [Persediaan 3](../00-persediaan/README.md#sediakan-add-on-zap-sekali-5-minit)). Ingat: `source alat.sh` perlu diulang dalam **setiap** terminal baharu, dari folder `~/devsecops-lab`.
 
-Salin juga fail modul ini ke dalam folder repo sekarang, supaya anda tidak perlu menyalinnya daripada halaman web semasa makmal:
+Tarik `zap-plan.yaml` dan `ringkas-zap.py` daripada repo lab instruktur (penerangan dan cara menangani ralat ada dalam [Makmal 5.1](#makmal-5-1-jalankan-app-pada-rangkaian-imbasan)), dan salin tampalan DAST untuk Makmal 5.6:
 
 ```bash
-cp ~/um-devsecops/devsecops-tutorial/modul-5-dast/{ringkas-zap.py,zap-plan.yaml,aspnet-dast.patch,laravel-dast.patch} ~/devsecops-lab/
-ls ~/devsecops-lab
+cd ~/devsecops-lab
+git pull --no-rebase --no-edit upstream main
+cp ~/um-devsecops/devsecops-tutorial/modul-5-dast/{aspnet-dast.patch,laravel-dast.patch} ~/devsecops-lab/
+ls zap-plan.yaml ringkas-zap.py
 ```
+
+Gantikan `upstream` dengan `origin` jika `git remote -v` tidak menunjukkan `upstream`.
 
 ### Langkah 4: imej app dengan kod asal
 
@@ -252,6 +258,23 @@ DAST hanya menyerang halaman yang ia **jumpa**. Spider mengikut pautan; halaman 
 
 **Tujuan.** ZAP berjalan dalam kontena dan mencapai app melalui nama. Kedua-duanya mesti berada dalam satu rangkaian Docker.
 
+**Dapatkan fail ZAP daripada repo lab.** `zap-plan.yaml` (pelan imbasan aktif) dan `ringkas-zap.py` (meringkaskan laporan ZAP) kini ada dalam repo lab instruktur. Tarik ke dalam `~/devsecops-lab` anda; tiada lagi salinan dari `~/um-devsecops`:
+
+```bash
+cd ~/devsecops-lab
+git remote -v
+git pull --no-rebase --no-edit upstream main
+ls zap-plan.yaml ringkas-zap.py
+```
+
+- `upstream` ialah repo instruktur selepas Persediaan 4d. Jika `git remote -v` tidak menunjukkan `upstream` (anda tidak melakukan 4d), gantikan `upstream` dengan `origin`.
+- Tarikan ini **hanya menambah dua fail baharu**. Perubahan anda yang belum di-commit (contohnya pembaikan SAST Modul 2) kekal, dan commit anda sendiri (contohnya Modul 1) digabung dengan commit instruktur melalui satu *merge commit* automatik.
+- **`untracked working tree files would be overwritten by merge`**: anda pernah menyalin `zap-plan.yaml` atau `ringkas-zap.py` sendiri ke dalam folder ini. Alihkan salinan lama itu, kemudian ulang `git pull`: `mkdir -p ~/zap-lama && mv zap-plan.yaml ringkas-zap.py ~/zap-lama/`
+- **`Author identity unknown`**: tetapkan identiti Git dahulu (Persediaan 4d, Langkah 1), kemudian ulang `git pull`.
+- Jangan jalankan `git pull` pada repo lab untuk tujuan lain melainkan tutorial memintanya.
+
+**Jalankan app pada rangkaian `dast`.**
+
 <div class="trk trk-a" markdown="1">
 
 ```bash
@@ -278,7 +301,7 @@ docker run --rm --network dast curlimages/curl -s -o /dev/null -w "%{http_code}\
 
 </div>
 
-Jawapan `200` bermakna app boleh dicapai. Simpan skrip `ringkas-zap.py` (**Fail modul**) dalam folder repo: ia meringkaskan laporan ZAP.
+Jawapan `200` bermakna app boleh dicapai.
 
 ---
 
@@ -317,7 +340,7 @@ Baseline mengambil **kira-kira 35 saat**. Ia sesuai untuk CI kerana pantas dan s
 
 **Tujuan.** Serang app dengan sebenar-benarnya, dengan penggunaan memori yang terkawal.
 
-Simpan `zap-plan.yaml` (**Fail modul**) dalam folder repo, salin ke `zap-hasil/`, dan jalankan:
+`zap-plan.yaml` sudah ada dalam `~/devsecops-lab` (Makmal 5.1). Salin ke `zap-hasil/`, iaitu folder yang dibaca oleh kontena ZAP, dan jalankan:
 
 ```bash
 cp zap-plan.yaml zap-hasil/
@@ -333,7 +356,7 @@ explorer.exe "$(wslpath -w zap-hasil/pelan.html)"
 
 Laporan itu menyenaraikan setiap isyarat mengikut risiko, dengan URL, parameter, muatan serangan (*Attack*) dan bukti (*Evidence*) yang ZAP gunakan. `explorer.exe` mungkin memulangkan exit code `1` walaupun fail berjaya dibuka; abaikan. Pada Linux atau macOS, guna `xdg-open` atau `open`. Cara yang sama boleh membuka `zap-hasil/baseline.html`.
 
-> Jika `pelan.html` tiada, `zap-plan.yaml` dalam `zap-hasil/` mungkin salinan lama tanpa langkah laporan HTML. Salin semula: `cp ~/um-devsecops/devsecops-tutorial/modul-5-dast/zap-plan.yaml zap-hasil/` dan jalankan pelan sekali lagi.
+> Jika `pelan.html` tiada, `zap-plan.yaml` dalam `zap-hasil/` mungkin salinan lama tanpa langkah laporan HTML. Pastikan anda sudah menarik fail terkini (`git pull` dalam Makmal 5.1; `grep -c pelan.html zap-plan.yaml` mesti memberi `1`), kemudian salin semula dengan `cp zap-plan.yaml zap-hasil/` dan jalankan pelan sekali lagi.
 
 Buka `zap-plan.yaml` dan baca: satu **spider** (1 minit), imbasan pasif, satu **imbasan aktif** (had 4 minit) dengan peraturan DOM XSS dimatikan, dan dua laporan (JSON dan HTML). Perhatikan komen yang menerangkan **kenapa** peraturan dimatikan.
 
