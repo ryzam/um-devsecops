@@ -10,7 +10,7 @@ Dalam modul ini anda akan:
 4. Membaiki XSS, path traversal, open redirect, header keselamatan (dan CSRF pada Laravel), kemudian mengesahkan dengan imbasan semula.
 5. Menetapkan **quality gate** DAST melalui exit code dan fail konfigurasi.
 
-> Prasyarat: [Modul 4](../modul-4-container-iac/README.md) siap; `alat.sh` terkini (fungsi `zap` membawa had memori). Imej `aspnet-app:latest` atau `laravel-app:latest` daripada Modul 0 masih ada (ia mengandungi kod asal yang vulnerable). Jika anda terlupa langkah sebelum ini atau persekitaran sudah hilang, mulakan dengan [Mula dari awal (pilihan)](#mula-dari-awal-pilihan).
+> Prasyarat: [Modul 4](../modul-4-container-iac/README.md) siap; `alat.sh` terkini (fungsi `zap` membawa had memori dan volume `zap-home`) dan add-on ZAP disediakan ([Persediaan 3](../00-persediaan/README.md#sediakan-add-on-zap-sekali-5-minit)). Imej `aspnet-app:latest` atau `laravel-app:latest` daripada Modul 0 masih ada (ia mengandungi kod asal yang vulnerable). Jika anda terlupa langkah sebelum ini atau persekitaran sudah hilang, mulakan dengan [Mula dari awal (pilihan)](#mula-dari-awal-pilihan).
 
 > **Amaran.** Jangan sekali-kali menjalankan imbasan aktif terhadap sistem yang bukan milik anda tanpa kebenaran bertulis. Imbasan aktif menghantar muatan serangan sebenar dan boleh mengubah data, menyebabkan ralat atau menjatuhkan app. Lakukan hanya terhadap app ujian.
 
@@ -34,6 +34,7 @@ docker version --format 'OK: Docker {{.Server.Version}}' 2>/dev/null || echo "TI
 test -d ~/um-devsecops && echo "OK: bahan tutorial ~/um-devsecops" || echo "TIADA: ~/um-devsecops (Langkah 2)"
 test -f ~/devsecops-lab/alat.sh && echo "OK: alat.sh" || echo "TIADA: alat.sh (Langkah 3)"
 docker image inspect ghcr.io/zaproxy/zaproxy:2.17.0 >/dev/null 2>&1 && echo "OK: imej ZAP" || echo "TIADA: imej ZAP (Langkah 3)"
+docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zaproxy:2.17.0 /home/zap/.ZAP/plugin 2>/dev/null | grep -q pscanrulesBeta && echo "OK: add-on ZAP" || echo "TIADA: add-on ZAP dalam volume zap-home (Langkah 3)"
 docker image inspect aspnet-app:latest >/dev/null 2>&1 && echo "OK: imej aspnet-app:latest" || echo "TIADA: imej aspnet-app:latest (Langkah 4)"
 git apply --check -R ~/um-devsecops/devsecops-tutorial/modul-2-sast/aspnet-sast.patch 2>/dev/null && echo "OK: tampalan SAST Modul 2" || echo "TIADA: tampalan SAST Modul 2 (Langkah 5)"
 ```
@@ -48,6 +49,7 @@ docker version --format 'OK: Docker {{.Server.Version}}' 2>/dev/null || echo "TI
 test -d ~/um-devsecops && echo "OK: bahan tutorial ~/um-devsecops" || echo "TIADA: ~/um-devsecops (Langkah 2)"
 test -f ~/devsecops-lab/alat.sh && echo "OK: alat.sh" || echo "TIADA: alat.sh (Langkah 3)"
 docker image inspect ghcr.io/zaproxy/zaproxy:2.17.0 >/dev/null 2>&1 && echo "OK: imej ZAP" || echo "TIADA: imej ZAP (Langkah 3)"
+docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zaproxy:2.17.0 /home/zap/.ZAP/plugin 2>/dev/null | grep -q pscanrulesBeta && echo "OK: add-on ZAP" || echo "TIADA: add-on ZAP dalam volume zap-home (Langkah 3)"
 docker image inspect laravel-app:latest >/dev/null 2>&1 && echo "OK: imej laravel-app:latest" || echo "TIADA: imej laravel-app:latest (Langkah 4)"
 git apply --check -R ~/um-devsecops/devsecops-tutorial/modul-2-sast/laravel-sast.patch 2>/dev/null && echo "OK: tampalan SAST Modul 2" || echo "TIADA: tampalan SAST Modul 2 (Langkah 5)"
 ```
@@ -60,7 +62,7 @@ Baris terakhir menyemak sama ada pembaikan SAST Makmal 2.5 (fail ganti atau tamp
 |---|---|---|
 | Terminal Ubuntu dan Docker berjalan | [Persediaan 1](../00-persediaan/README.md#1-wsl2-dan-docker-desktop) | 1 |
 | Bahan tutorial `~/um-devsecops` terkini, dan repo lab `~/devsecops-lab` (kerja anda, mesti masih ada) | [Persediaan 2](../00-persediaan/README.md#2-repo-lab-dan-bahan-tutorial) | 2 |
-| `alat.sh` terkini, imej ZAP, `python3`, fail modul ini | [Persediaan 3](../00-persediaan/README.md#3-alat-imbasan-melalui-docker) | 3 |
+| `alat.sh` terkini, imej ZAP dan add-on ZAP, `python3`, fail modul ini | [Persediaan 3](../00-persediaan/README.md#3-alat-imbasan-melalui-docker) | 3 |
 | Imej `aspnet-app:latest` atau `laravel-app:latest` dengan kod asal yang vulnerable (Makmal 5.1 hingga 5.5) | [Makmal 0.2](../modul-0-pengenalan/README.md#makmal-0-2-jalankan-app-lab) | 4 |
 | Pembaikan SAST dalam kod (tampalan DAST Makmal 5.6 dibina di atasnya) | [Makmal 2.5](../modul-2-sast/README.md#makmal-2-5-baiki-dan-sahkan) | 5 |
 
@@ -99,19 +101,20 @@ git status --short
 
 `git log` mesti menunjukkan sejarah repo (sekurang-kurangnya tiga commit), dan `git status` menunjukkan fail yang anda ubah tetapi belum di-commit (contohnya tampalan Modul 2). Jika folder itu sudah tiada atau `git log` memberi `not a git repository`, **berhenti dan beritahu instruktur** sebelum meneruskan.
 
-### Langkah 3: alat.sh, imej ZAP dan fail modul
+### Langkah 3: alat.sh, imej ZAP, add-on ZAP dan fail modul
 
-Salin `alat.sh` terkini (Modul 5 memerlukan fungsi `zap` yang mengehadkan memori), muatkannya, dan tarik imej ZAP. Ini satu-satunya imej alat yang Modul 5 gunakan; imej `curlimages/curl` dalam makmal ditarik secara automatik.
+Salin `alat.sh` terkini (Modul 5 memerlukan fungsi `zap` yang mengehadkan memori dan menyimpan add-on dalam volume `zap-home`), muatkannya, tarik imej ZAP, dan sediakan add-on ZAP sekali (≈ 5 minit). Ini satu-satunya imej alat yang Modul 5 gunakan; imej `curlimages/curl` dalam makmal ditarik secara automatik.
 
 ```bash
 cp ~/um-devsecops/devsecops-tutorial/00-persediaan/alat.sh ~/devsecops-lab/
 cd ~/devsecops-lab
 source alat.sh
 docker pull ghcr.io/zaproxy/zaproxy:2.17.0
+zap zap.sh -cmd -addonupdate -addoninstall pscanrulesBeta
 python3 --version
 ```
 
-`source alat.sh` mesti mencetak baris `alat.sh dimuatkan: ...`, dan `python3 --version` mesti mencetak nombor versi (diperlukan oleh `ringkas-zap.py`). Ingat: `source alat.sh` perlu diulang dalam **setiap** terminal baharu, dari folder `~/devsecops-lab`.
+`source alat.sh` mesti mencetak baris `alat.sh dimuatkan: ...`, dan `python3 --version` mesti mencetak nombor versi (diperlukan oleh `ringkas-zap.py`). Arahan `zap zap.sh ...` memuat turun add-on ZAP ke dalam volume `zap-home` supaya imbasan baseline dan API tidak perlu memuat turunnya semula setiap kali (lihat [Persediaan 3](../00-persediaan/README.md#sediakan-add-on-zap-sekali-5-minit)). Ingat: `source alat.sh` perlu diulang dalam **setiap** terminal baharu, dari folder `~/devsecops-lab`.
 
 Salin juga fail modul ini ke dalam folder repo sekarang, supaya anda tidak perlu menyalinnya daripada halaman web semasa makmal:
 
@@ -284,11 +287,11 @@ Jawapan `200` bermakna app boleh dicapai. Simpan skrip `ringkas-zap.py` (**Fail 
 **Tujuan.** Lihat apa yang pasif sahaja temui.
 
 ```bash
-zap zap-baseline.py -t http://kedai:8080 -J baseline.json -r baseline.html -I -m 1
+zap zap-baseline.py -t http://kedai:8080 -J baseline.json -r baseline.html -I -m 1 -z -silent
 python3 ringkas-zap.py zap-hasil/baseline.json
 ```
 
-`-m 1` mengehadkan spider kepada 1 minit, `-I` bermaksud jangan gagalkan pada amaran, `-J` dan `-r` menulis laporan JSON dan HTML ke `zap-hasil/`. Buka `zap-hasil/baseline.html` dalam pelayar untuk laporan penuh.
+`-m 1` mengehadkan spider kepada 1 minit, `-I` bermaksud jangan gagalkan pada amaran, `-J` dan `-r` menulis laporan JSON dan HTML ke `zap-hasil/`. `-z -silent` menghalang ZAP memuat turun add-on setiap kali ia bermula; ia menggunakan add-on yang sudah disediakan dalam volume `zap-home`. Tanpanya, baseline mengambil kira-kira 5 minit, bukan setengah minit. Buka `zap-hasil/baseline.html` dalam pelayar untuk laporan penuh.
 
 Soalan: adakah baseline menemui SQL injection atau XSS?
 
@@ -352,7 +355,7 @@ Perhatikan juga isyarat **Time Based** command injection yang dilaporkan pada UR
 
 ```bash
 docker run --rm --network dast curlimages/curl -s -o /dev/null -w "dokumen OpenAPI: %{http_code}\n" http://kedai:8080/openapi/v1.json
-zap zap-api-scan.py -t http://kedai:8080/openapi/v1.json -f openapi -O http://kedai:8080 -J api.json -I -T 3
+zap zap-api-scan.py -t http://kedai:8080/openapi/v1.json -f openapi -O http://kedai:8080 -J api.json -I -T 3 -z -silent
 python3 ringkas-zap.py zap-hasil/api.json
 ```
 
@@ -539,14 +542,14 @@ Hentikan: `docker rm -f kedai`.
 ZAP memulangkan exit code: `0` lulus, `1` ada **FAIL**, `2` ada **WARN** tanpa FAIL, `3` ralat. Secara lalai kebanyakan isyarat ialah WARN. Tanpa `-I`, baseline memberi `2` bila ada amaran:
 
 ```bash
-zap zap-baseline.py -t http://kedai:8080 -m 1 > /dev/null; echo "exit=$?"
+zap zap-baseline.py -t http://kedai:8080 -m 1 -z -silent > /dev/null; echo "exit=$?"
 ```
 
 Untuk menggagalkan pipeline bagi peraturan tertentu, jadikan ia **FAIL** melalui fail konfigurasi (format: ID peraturan, tindakan, komen, dipisahkan tab). Letak dalam `zap-hasil/`:
 
 ```bash
 printf "10020\tFAIL\t(Anti-clickjacking)\n10038\tFAIL\t(CSP tiada)\n" > zap-hasil/zap-baseline.conf
-zap zap-baseline.py -t http://kedai:8080 -c zap-baseline.conf -m 1 > /dev/null; echo "exit=$?"
+zap zap-baseline.py -t http://kedai:8080 -c zap-baseline.conf -m 1 -z -silent > /dev/null; echo "exit=$?"
 ```
 
 Jawapan jangkaan: `exit=2` pada arahan pertama, `exit=1` pada yang kedua (apabila app belum ditampal). Selepas tampalan Makmal 5.6, peraturan-peraturan itu lulus kerana header sudah ada.

@@ -21,6 +21,8 @@ composer()   { docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp -v "
 syft()       { docker run --rm -v "$PWD":/work -w /work -v /var/run/docker.sock:/var/run/docker.sock "${REG}anchore/syft:v1.57.0" "$@"; }
 # ZAP berjalan pada rangkaian Docker "dast" supaya boleh capai app melalui nama kontena.
 # Had memori 2 GB: tanpa had, imbasan penuh ZAP boleh memakai lebih 4 GB dan mematikan laptop 8 GB.
-zap()        { mkdir -p zap-hasil && chmod 777 zap-hasil && docker network create dast >/dev/null 2>&1; docker run --rm --network dast --memory 2g --memory-swap 2g -v "$PWD/zap-hasil":/zap/wrk:rw "${REG}ghcr.io/zaproxy/zaproxy:2.17.0" "$@"; }
+# Volume zap-home menyimpan add-on ZAP antara larian (kontena --rm). Tanpanya setiap zap-baseline.py
+# memuat turun semula add-on (kira-kira 4 minit). Sediakan sekali: zap zap.sh -cmd -addonupdate -addoninstall pscanrulesBeta
+zap()        { mkdir -p zap-hasil && chmod 777 zap-hasil && docker network create dast >/dev/null 2>&1; docker run --rm --network dast --memory 2g --memory-swap 2g -v "$PWD/zap-hasil":/zap/wrk:rw -v zap-home:/home/zap/.ZAP "${REG}ghcr.io/zaproxy/zaproxy:2.17.0" "$@"; }
 
 echo "alat.sh dimuatkan: gitleaks trivy semgrep hadolint checkov kube-linter zap dotnet composer syft"

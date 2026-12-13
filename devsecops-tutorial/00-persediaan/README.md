@@ -158,6 +158,18 @@ trivy --version
 
 Pada Hari 4 anda juga memerlukan `k3d` dan `kubectl`; arahan pemasangan ada di [Modul 7](../modul-7-hardening/README.md).
 
+### Sediakan add-on ZAP (sekali, ≈ 5 minit)
+
+ZAP memuat turun add-on (peraturan imbasan) semasa bermula. Kontena ZAP dipadam selepas setiap larian (`--rm`), jadi tanpa langkah ini **setiap** imbasan baseline dalam Modul 5 menghabiskan kira-kira 4 minit memuat turun add-on yang sama, sedangkan imbasan sebenar hanya berpuluh saat. Fungsi `zap` dalam `alat.sh` menyimpan folder rumah ZAP dalam volume Docker `zap-home`. Isikan volume itu sekali sekarang, di rangkaian yang laju:
+
+```bash
+source alat.sh
+zap zap.sh -cmd -addonupdate -addoninstall pscanrulesBeta
+docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zaproxy:2.17.0 /home/zap/.ZAP/plugin
+```
+
+Arahan kedua mengemas kini add-on dan memasang `pscanrulesBeta`: ini sama dengan apa yang `zap-baseline.py` dan `zap-api-scan.py` lakukan pada setiap permulaan. Senarai terakhir mesti mengandungi fail `pscanrulesBeta-...zap`. Dalam Modul 5, arahan baseline menggunakan `-z -silent` supaya ZAP tidak memuat turun semula, dan menggunakan add-on dalam volume ini. Jangan padam volume `zap-home` (contohnya dengan `docker volume prune`); jika terpadam, ulang langkah ini.
+
 ### 3b. OWASP Threat Dragon (pilihan)
 
 Untuk Makmal 0.1 bahagian B. Ia dipasang di **Windows**, bukan dalam WSL. Muat turun `Threat-Dragon-ng-Setup-2.6.2.exe` (≈ 154 MB) daripada [halaman release](https://github.com/OWASP/threat-dragon/releases), jalankan pemasang, dan pastikan aplikasi boleh dibuka. Tiada log masuk atau Docker diperlukan. Jika gagal, abaikan: bahagian B ialah pilihan dan bahagian A (jadual) sudah mencukupi.
@@ -301,7 +313,7 @@ Pilih **Trek A** atau **Trek B** di menu kiri. Anda boleh menukar bila-bila masa
 - [ ] Terminal Ubuntu (WSL2) berfungsi dan `docker run --rm hello-world` berjaya
 - [ ] `.wslconfig` ditetapkan dan WSL dimulakan semula
 - [ ] Repo `devsecops-lab` dalam `~/devsecops-lab`, `alat.sh` disimpan
-- [ ] Ketujuh-tujuh imej alat sudah ditarik
+- [ ] Ketujuh-tujuh imej alat sudah ditarik, dan add-on ZAP disediakan dalam volume `zap-home`
 - [ ] (Pilihan) Threat Dragon dipasang di Windows
 - [ ] Entri `hosts` ditambah dan CA lab dipercayai
 - [ ] `docker login harbor.lab.test` berjaya dan `https://gitlab.lab.test:8929` boleh dilog masuk
