@@ -43,6 +43,8 @@ Sebuah **quality gate** ialah syarat automatik dalam pipeline: jika imbasan mene
 
 Tiada satu pun yang cukup sendirian. Dalam bengkel ini anda akan melihat dengan data sebenar apa yang setiap alat tangkap dan terlepas.
 
+Ada juga jenis keenam, **IAST** (*Interactive Application Security Testing*): ejen di dalam app yang berjalan, yang memerhati kod semasa ujian fungsi. Ia diterangkan dalam teori [Modul 5](../modul-5-dast/README.md#iast-di-antara-sast-dan-dast) tetapi tidak dipraktikkan dalam bengkel ini. Jangan keliru dengan **IaC** (*Infrastructure as Code*) dalam jadual di atas.
+
 ### Di mana setiap alat berjalan
 
 Alat yang sama berjalan di **dua tempat**, dengan tujuan berbeza:

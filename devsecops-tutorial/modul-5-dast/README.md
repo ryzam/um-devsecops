@@ -233,6 +233,28 @@ Modul 6 memerlukan lebih banyak daripada Modul 5. Jika anda bermula semula di si
 | Kekuatan | Pantas, tepat pada kod | Bukti eksploit, konfigurasi runtime |
 | Kelemahan | Tidak nampak runtime | Hanya nampak apa yang ia **jumpa** (liputan) |
 
+### IAST: di antara SAST dan DAST
+
+**IAST** (Interactive Application Security Testing) memasang **ejen** di dalam app yang sedang berjalan, biasanya dalam persekitaran ujian atau QA. Ejen itu memerhati kod dari dalam semasa app digunakan: oleh ujian fungsi automatik, oleh penguji QA, atau oleh imbasan DAST. Apabila input daripada permintaan HTTP sampai ke tempat berbahaya (query SQL, arahan shell, laluan fail) tanpa dibersihkan, ejen melaporkannya bersama **URL permintaan dan baris kod** yang terlibat.
+
+| | SAST | IAST | DAST |
+|---|---|---|---|
+| Melihat | Kod sumber | Kod yang sedang berjalan, dari dalam | App yang berjalan, dari luar |
+| Perlu | Kod sumber | Ejen dalam app + trafik ujian | App yang boleh dicapai |
+| Bila | Setiap commit | Semasa ujian fungsi atau QA | Selepas deploy ke persekitaran ujian |
+| Menunjuk | Baris kod | URL **dan** baris kod | URL dan parameter |
+| Positif palsu | Banyak (tiada konteks runtime) | Sedikit (aliran data sebenar diperhati) | Sederhana |
+| Liputan | Semua kod | Hanya kod yang **dilalui** oleh ujian | Hanya halaman yang **dijumpai** |
+
+Dalam pipeline, IAST duduk **di antara** SAST dan DAST: selepas kod dibina dan dijalankan dalam persekitaran ujian, serentak dengan ujian fungsi. Ia menggabungkan kekuatan kedua-duanya (bukti dari runtime, lokasi tepat dalam kod), tetapi mewarisi kelemahan liputan: laluan yang tidak diuji tidak diperiksa.
+
+Jangan keliru dengan dua istilah yang hampir sama:
+
+- **IaC** (*Infrastructure as Code*, Modul 4) ialah fail infrastruktur seperti Dockerfile dan Terraform, bukan jenis ujian.
+- **RASP** (*Runtime Application Self-Protection*) menggunakan ejen yang serupa, tetapi di **produksi**, untuk **menyekat** serangan semasa ia berlaku. IAST hanya **melaporkan**, dalam persekitaran ujian.
+
+**Kenapa bengkel ini tidak mempraktikkan IAST.** Ejen IAST dibina khusus untuk setiap bahasa dan runtime, dan kebanyakannya produk komersial yang memerlukan lesen dan pelayan pengurusan. Dua trek bengkel ini (ASP.NET Core dan Laravel) memerlukan dua ejen berbeza, dan liputannya bergantung pada suite ujian fungsi yang app lab tidak ada. Konsepnya penting supaya anda boleh menilai alat seperti ini di tempat kerja: tanya bahasa apa yang disokong, bagaimana ia disambung kepada ujian sedia ada, dan berapa banyak kod yang benar-benar dilalui oleh ujian anda.
+
 ### Pasif dan aktif
 
 - **Pasif**: ZAP hanya **memerhati** permintaan dan jawapan biasa, dan menegur apa yang kelihatan (header tiada, cookie tanpa bendera). Selamat dan pantas, tetapi tidak menemui vulnerability yang perlu diserang untuk dilihat.
@@ -597,6 +619,7 @@ Pendekatan yang praktikal: mulakan dengan beberapa peraturan penting sebagai FAI
 - [ ] Saya menerapkan tampalan DAST, mengesahkan fungsi, dan imbasan semula tiada isyarat Tinggi
 - [ ] Saya boleh menggagalkan pipeline melalui exit code dan fail konfigurasi ZAP
 - [ ] Saya faham bahawa DAST hanya menguji apa yang ia jumpa
+- [ ] Saya boleh menerangkan beza SAST, IAST dan DAST, dan di mana IAST duduk dalam pipeline
 
 ## Rujukan
 
