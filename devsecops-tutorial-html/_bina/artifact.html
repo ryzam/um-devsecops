@@ -6276,7 +6276,7 @@ python3 ringkas-zap.py zap-hasil/baseline.json
 <details>
 <summary>Jawapan jangkaan</summary>
 <div class="trk trk-a">
-<p><strong>13 jenis isyarat</strong>: 1 Tinggi (<strong>Off-site Redirect</strong>), 3 Sederhana (CSP tiada, anti-clickjacking tiada, anti-CSRF tiada) dan selebihnya Rendah/Maklumat. Tiada SQL injection, XSS atau command injection: kerana baseline tidak menyerang.</p>
+<p><strong>≈ 14 jenis isyarat</strong>: 1 Tinggi (<strong>Off-site Redirect</strong>), 3 Sederhana (CSP tiada, anti-clickjacking tiada, anti-CSRF tiada) dan selebihnya Rendah/Maklumat. Tiada SQL injection, XSS atau command injection: kerana baseline tidak menyerang.</p>
 </div>
 <div class="trk trk-b">
 <p><strong>15 jenis isyarat</strong>, 0 Tinggi dan 3 Sederhana (CSP, anti-clickjacking, anti-CSRF). Tiada SQL injection, XSS atau command injection.</p>
@@ -6312,11 +6312,12 @@ python3 ringkas-zap.py zap-hasil/pelan.json
 <details>
 <summary>Jawapan jangkaan</summary>
 <div class="trk trk-a">
-<p><strong>≈ 18 jenis isyarat</strong> dalam <strong>≈ 90 saat</strong>, memori puncak <strong>≈ 0.8 GB</strong>. Tinggi: XSS (pantulan dan tersimpan), SQL injection (<code>/login</code> dan <code>/search</code>), command injection (<code>/ping</code>, juga varian time-based), path traversal (<code>/download</code>), dan open redirect (<code>/redirect</code>). Sederhana: anti-CSRF tiada, CSP tiada, anti-clickjacking tiada, CORS yang terlalu longgar.</p>
+<p><strong>≈ 24 jenis isyarat</strong> dalam <strong>≈ 90 saat</strong>, memori puncak <strong>≈ 0.8 GB</strong>. Tinggi: XSS (pantulan dan tersimpan), SQL injection (<code>/login</code> dan <code>/search</code>), command injection (<code>/ping</code>, juga varian time-based), path traversal (<code>/download</code>), dan open redirect (<code>/redirect</code>). Sederhana: anti-CSRF tiada, CSP tiada, anti-clickjacking tiada, dan <code>Format String Error</code> pada <code>/redirect</code> (kemungkinan positif palsu; lihat Makmal 5.8C).</p>
 </div>
 <div class="trk trk-b">
-<p><strong>≈ 17 jenis isyarat</strong> dalam <strong>≈ 100 saat</strong>, memori puncak <strong>≈ 0.8 GB</strong>. Tinggi: XSS (pantulan dan tersimpan), SQL injection (<code>/login</code>, dan <code>/search</code> yang dilabel secara salah sebagai "Oracle" walaupun pangkalan datanya SQLite), command injection dan path traversal. Open redirect <strong>tidak</strong> dijumpai: tiada pautan ke <code>/redirect</code> dalam halaman dan tiada dokumen OpenAPI, jadi spider tidak tahu ia wujud.</p>
+<p><strong>≈ 23 jenis isyarat</strong> dalam <strong>≈ 100 saat</strong>, memori puncak <strong>≈ 0.8 GB</strong>. Tinggi: XSS (pantulan dan tersimpan), SQL injection (<code>/login</code>, dan <code>/search</code> yang dilabel secara salah sebagai "Oracle" walaupun pangkalan datanya SQLite), command injection dan path traversal. Open redirect <strong>tidak</strong> dijumpai: tiada pautan ke <code>/redirect</code> dalam halaman dan tiada dokumen OpenAPI, jadi spider tidak tahu ia wujud.</p>
 </div>
+<p>Selebihnya Rendah/Maklumat. Add-on pemeriksaan pasif beta yang anda pasang dalam Persediaan 3 menambah beberapa jenis isyarat Rendah/Maklumat (contohnya header <code>Cross-Origin-*</code>); tanpa add-on itu, jumlahnya sekitar 18 (Trek A) dan 17 (Trek B).</p>
 <p>Perhatikan juga isyarat <strong>Time Based</strong> command injection yang dilaporkan pada URL selain <code>/ping</code>. Itu kemungkinan besar positif palsu: muatan <code>sleep</code> memperlahankan app, dan ZAP tersalah anggap respons yang perlahan sebagai bukti. Sahkan sebelum percaya.</p>
 </details>
 <hr />
@@ -6569,10 +6570,10 @@ python3 ringkas-zap.py zap-hasil/pelan.json
 <details>
 <summary>Jawapan: apa yang kekal?</summary>
 <div class="trk trk-a">
-<p>Isyarat jatuh daripada <strong>18</strong> kepada <strong>7</strong>, dan <strong>tiada lagi isyarat Tinggi</strong>. Yang kekal: <strong>Absence of Anti-CSRF Tokens</strong> (Sederhana; tampalan ini tidak menambah perlindungan CSRF, itu kerja tambahan anda), amaran CSP tentang arahan tanpa <em>fallback</em>, dan beberapa Maklumat/Rendah.</p>
+<p>Isyarat jatuh daripada <strong>≈ 24</strong> kepada <strong>≈ 12</strong>, dan <strong>tiada lagi isyarat Tinggi</strong>. Yang kekal: <strong>Absence of Anti-CSRF Tokens</strong> (Sederhana; tampalan ini tidak menambah perlindungan CSRF, itu kerja tambahan anda), amaran CSP tentang arahan tanpa <em>fallback</em>, dan beberapa Maklumat/Rendah (termasuk header <code>Cross-Origin-*</code>).</p>
 </div>
 <div class="trk trk-b">
-<p>Isyarat jatuh daripada <strong>17</strong> kepada <strong>8</strong>, dan <strong>tiada lagi isyarat Tinggi atau anti-CSRF</strong>. Yang kekal: amaran CSP tentang arahan tanpa <em>fallback</em>, cookie <code>Laravel</code> sendiri tanpa <code>HttpOnly</code>, dan <code>X-Powered-By</code> yang didedahkan oleh pelayan PHP terbina dalam.</p>
+<p>Isyarat jatuh daripada <strong>≈ 23</strong> kepada <strong>≈ 13</strong>, dan <strong>tiada lagi isyarat Tinggi atau anti-CSRF</strong>. Yang kekal: amaran CSP tentang arahan tanpa <em>fallback</em>, cookie <code>Laravel</code> sendiri tanpa <code>HttpOnly</code>, <code>X-Powered-By</code> yang didedahkan oleh pelayan PHP terbina dalam, dan beberapa Maklumat/Rendah (termasuk header <code>Cross-Origin-*</code>).</p>
 </div>
 <p>Ingat: pelan aktif menyerang apa yang ia jumpa. Vulnerability logik (cookie palsu, IDOR) <strong>masih ada</strong> kerana ia tidak ditampal dan tidak pernah dikesan.</p>
 </details>

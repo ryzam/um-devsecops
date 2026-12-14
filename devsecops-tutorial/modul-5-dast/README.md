@@ -348,7 +348,7 @@ Soalan: adakah baseline menemui SQL injection atau XSS?
 
 <div class="trk trk-a" markdown="1">
 
-**13 jenis isyarat**: 1 Tinggi (**Off-site Redirect**), 3 Sederhana (CSP tiada, anti-clickjacking tiada, anti-CSRF tiada) dan selebihnya Rendah/Maklumat. Tiada SQL injection, XSS atau command injection: kerana baseline tidak menyerang.
+**≈ 14 jenis isyarat**: 1 Tinggi (**Off-site Redirect**), 3 Sederhana (CSP tiada, anti-clickjacking tiada, anti-CSRF tiada) dan selebihnya Rendah/Maklumat. Tiada SQL injection, XSS atau command injection: kerana baseline tidak menyerang.
 </div>
 
 <div class="trk trk-b" markdown="1">
@@ -405,13 +405,15 @@ Sementara menunggu, buka terminal kedua dan lihat penggunaan memori: `docker sta
 
 <div class="trk trk-a" markdown="1">
 
-**≈ 18 jenis isyarat** dalam **≈ 90 saat**, memori puncak **≈ 0.8 GB**. Tinggi: XSS (pantulan dan tersimpan), SQL injection (`/login` dan `/search`), command injection (`/ping`, juga varian time-based), path traversal (`/download`), dan open redirect (`/redirect`). Sederhana: anti-CSRF tiada, CSP tiada, anti-clickjacking tiada, CORS yang terlalu longgar.
+**≈ 24 jenis isyarat** dalam **≈ 90 saat**, memori puncak **≈ 0.8 GB**. Tinggi: XSS (pantulan dan tersimpan), SQL injection (`/login` dan `/search`), command injection (`/ping`, juga varian time-based), path traversal (`/download`), dan open redirect (`/redirect`). Sederhana: anti-CSRF tiada, CSP tiada, anti-clickjacking tiada, dan `Format String Error` pada `/redirect` (kemungkinan positif palsu; lihat Makmal 5.8C).
 </div>
 
 <div class="trk trk-b" markdown="1">
 
-**≈ 17 jenis isyarat** dalam **≈ 100 saat**, memori puncak **≈ 0.8 GB**. Tinggi: XSS (pantulan dan tersimpan), SQL injection (`/login`, dan `/search` yang dilabel secara salah sebagai "Oracle" walaupun pangkalan datanya SQLite), command injection dan path traversal. Open redirect **tidak** dijumpai: tiada pautan ke `/redirect` dalam halaman dan tiada dokumen OpenAPI, jadi spider tidak tahu ia wujud.
+**≈ 23 jenis isyarat** dalam **≈ 100 saat**, memori puncak **≈ 0.8 GB**. Tinggi: XSS (pantulan dan tersimpan), SQL injection (`/login`, dan `/search` yang dilabel secara salah sebagai "Oracle" walaupun pangkalan datanya SQLite), command injection dan path traversal. Open redirect **tidak** dijumpai: tiada pautan ke `/redirect` dalam halaman dan tiada dokumen OpenAPI, jadi spider tidak tahu ia wujud.
 </div>
+
+Selebihnya Rendah/Maklumat. Add-on pemeriksaan pasif beta yang anda pasang dalam Persediaan 3 menambah beberapa jenis isyarat Rendah/Maklumat (contohnya header `Cross-Origin-*`); tanpa add-on itu, jumlahnya sekitar 18 (Trek A) dan 17 (Trek B).
 
 Perhatikan juga isyarat **Time Based** command injection yang dilaporkan pada URL selain `/ping`. Itu kemungkinan besar positif palsu: muatan `sleep` memperlahankan app, dan ZAP tersalah anggap respons yang perlahan sebagai bukti. Sahkan sebelum percaya.
 </details>
@@ -591,12 +593,12 @@ python3 ringkas-zap.py zap-hasil/pelan.json
 
 <div class="trk trk-a" markdown="1">
 
-Isyarat jatuh daripada **18** kepada **7**, dan **tiada lagi isyarat Tinggi**. Yang kekal: **Absence of Anti-CSRF Tokens** (Sederhana; tampalan ini tidak menambah perlindungan CSRF, itu kerja tambahan anda), amaran CSP tentang arahan tanpa *fallback*, dan beberapa Maklumat/Rendah.
+Isyarat jatuh daripada **≈ 24** kepada **≈ 12**, dan **tiada lagi isyarat Tinggi**. Yang kekal: **Absence of Anti-CSRF Tokens** (Sederhana; tampalan ini tidak menambah perlindungan CSRF, itu kerja tambahan anda), amaran CSP tentang arahan tanpa *fallback*, dan beberapa Maklumat/Rendah (termasuk header `Cross-Origin-*`).
 </div>
 
 <div class="trk trk-b" markdown="1">
 
-Isyarat jatuh daripada **17** kepada **8**, dan **tiada lagi isyarat Tinggi atau anti-CSRF**. Yang kekal: amaran CSP tentang arahan tanpa *fallback*, cookie `Laravel` sendiri tanpa `HttpOnly`, dan `X-Powered-By` yang didedahkan oleh pelayan PHP terbina dalam.
+Isyarat jatuh daripada **≈ 23** kepada **≈ 13**, dan **tiada lagi isyarat Tinggi atau anti-CSRF**. Yang kekal: amaran CSP tentang arahan tanpa *fallback*, cookie `Laravel` sendiri tanpa `HttpOnly`, `X-Powered-By` yang didedahkan oleh pelayan PHP terbina dalam, dan beberapa Maklumat/Rendah (termasuk header `Cross-Origin-*`).
 </div>
 
 Ingat: pelan aktif menyerang apa yang ia jumpa. Vulnerability logik (cookie palsu, IDOR) **masih ada** kerana ia tidak ditampal dan tidak pernah dikesan.
