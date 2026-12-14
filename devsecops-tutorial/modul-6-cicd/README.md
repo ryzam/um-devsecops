@@ -108,6 +108,96 @@ cd ~/devsecops-lab
 source alat.sh
 ```
 
+### 6.1 Langkah 0 (GitLab CI sahaja): sediakan projek GitLab dan uji push
+
+<div class="ci ci-gl" markdown="1">
+
+Buat langkah ini **dahulu**, sebelum menyentuh fail pipeline: ia membuktikan laptop anda boleh menolak kod ke GitLab lab. Jika anda sudah menolak dalam Persediaan 4d dan projek anda di GitLab sudah berisi fail, langkau ke Langkah 1.
+
+**Gambaran.** Anda **tidak** membuat folder baharu. Folder projek tempatan ialah repo lab yang sedia ada, `~/devsecops-lab` (jangan klon semula). Yang perlu dibuat hanyalah **projek kosong** di GitLab, kemudian `~/devsecops-lab` ditolak ke sana:
+
+| Di mana | Nama | Nilai |
+|---|---|---|
+| Laptop (WSL Ubuntu) | folder repo | `~/devsecops-lab` |
+| GitLab | pemilik projek (namespace) | nama pengguna anda, contohnya `peserta03` |
+| GitLab | nama projek | `devsecops-lab` |
+| Git | remote | `gitlab` → `https://gitlab.lab.test:8929/peserta03/devsecops-lab.git` |
+
+**Langkah 0a: semak sambungan ke GitLab.** Dalam terminal Ubuntu:
+
+```bash
+getent hosts gitlab.lab.test
+curl -s -o /dev/null -w "GitLab: %{http_code}\n" https://gitlab.lab.test:8929/users/sign_in
+```
+
+**Sahkan.** Baris pertama mencetak `192.53.174.104  gitlab.lab.test`, dan baris kedua `GitLab: 200`. Jika tidak, lihat jadual masalah di bawah sebelum meneruskan.
+
+**Langkah 0b: cipta projek kosong di GitLab.** Dalam pelayar, buka <https://gitlab.lab.test:8929> dan log masuk sebagai pengguna anda (bukan `root`). Kemudian:
+
+1. Klik **+** (atau **New project**) → **Create blank project**.
+2. **Project name**: `devsecops-lab`. **Project URL**: pilih nama pengguna anda sebagai namespace. **Project slug** mesti `devsecops-lab`.
+3. **Visibility Level**: **Private**.
+4. **Nyahpilih** *Initialize repository with a README*. Ini penting: projek mesti **kosong sepenuhnya**, jika tidak push pertama ditolak (lihat jadual masalah).
+5. Klik **Create project**.
+
+**Sahkan.** Halaman projek memaparkan *"The repository for this project is empty"* bersama arahan push. Alamat dalam pelayar ialah `https://gitlab.lab.test:8929/NAMA_ANDA/devsecops-lab`.
+
+> Jika instruktur sudah mencipta projek ini untuk anda (Persediaan, jadual Bahagian 4), jangan cipta yang kedua: buka sahaja projek itu dan pastikan ia kosong.
+
+**Langkah 0c: sambungkan `~/devsecops-lab` kepada projek itu.** Gantikan `peserta03` dengan nama pengguna anda:
+
+```bash
+cd ~/devsecops-lab
+U=peserta03
+git remote -v
+git remote | grep -qx upstream || git remote rename origin upstream
+git remote | grep -qx gitlab && git remote set-url gitlab https://gitlab.lab.test:8929/$U/devsecops-lab.git \
+  || git remote add gitlab https://gitlab.lab.test:8929/$U/devsecops-lab.git
+git remote -v
+```
+
+**Kenapa.** `upstream` ialah repo instruktur di GitHub (baca sahaja; anda menarik fail modul daripadanya). `gitlab` ialah projek anda (baca dan tulis). Arahan di atas selamat diulang: ia tidak mencipta remote berganda, dan membetulkan alamat `gitlab` jika salah.
+
+**Sahkan.** `git remote -v` akhir menunjukkan `gitlab` ke `https://gitlab.lab.test:8929/peserta03/devsecops-lab.git` (dengan `https` dan port `8929`), dan `upstream` ke GitHub instruktur.
+
+**Langkah 0d: pengesahan Git ke GitLab.** Git meminta *Username* dan *Password* semasa push. Gunakan nama pengguna GitLab anda dan **kata laluan GitLab** anda. Jika akaun anda menggunakan pengesahan dua faktor (2FA), atau kata laluan ditolak walaupun betul di pelayar, guna **personal access token** sebagai ganti kata laluan:
+
+1. Di GitLab: avatar anda → **Edit profile** → **Access tokens** (dalam versi baharu: *Personal access tokens*) → **Add new token**.
+2. Nama `laptop-wsl`, tarikh luput dalam beberapa minggu, skop **`write_repository`** sahaja.
+3. Salin token itu terus ke dalam prompt *Password* Git. Jangan simpan token dalam fail repo, dan jangan tampal dalam chat atau tangkapan skrin.
+
+Supaya Git tidak bertanya setiap kali push, simpan kelayakan dalam memori selama 4 jam (bukan dalam fail):
+
+```bash
+git config --global credential.helper 'cache --timeout=14400'
+```
+
+**Langkah 0e: tolak dan sahkan.**
+
+```bash
+git push -u gitlab main
+git ls-remote gitlab main
+git rev-parse main
+```
+
+**Sahkan.** `git push` berakhir dengan `branch 'main' set up to track 'gitlab/main'`. Dua hash daripada `git ls-remote` dan `git rev-parse` mesti **sama**: GitLab kini memegang commit yang sama dengan laptop anda. Muat semula halaman projek dalam pelayar: anda akan melihat `aspnet-app`, `laravel-app`, `k8s` dan `terraform`. Jika `.gitlab-ci.yml` dari Makmal 2.8 sudah di-commit, pipeline juga mula berjalan (**Build → Pipelines**); itu dijangka.
+
+**Masalah lazim**
+
+| Mesej | Punca | Pembaikan |
+|---|---|---|
+| `Could not resolve host: gitlab.lab.test` | WSL tidak tahu alamat nama itu | Tambah `192.53.174.104 harbor.lab.test gitlab.lab.test` dalam `/etc/hosts` Ubuntu (Persediaan 4a). Jika baris itu hilang selepas restart, tetapkan `generateHosts = false` dalam `/etc/wsl.conf` dan `wsl --shutdown` |
+| `Failed to connect to gitlab.lab.test port 8929` atau tamat masa | Port 8929 disekat rangkaian anda, atau pelayan GitLab tidak berjalan | Cuba `curl` Langkah 0a dari rangkaian lain (contohnya hotspot telefon). Jika masih gagal, beritahu instruktur |
+| `SSL certificate problem: unable to get local issuer certificate` | Ubuntu belum mempercayai CA lab | Persediaan 4b langkah 3. Jangan matikan pengesahan sijil (`http.sslVerify false`) |
+| `SSL routines::wrong version number`, `Empty reply from server`, atau alamat tanpa port | URL salah: GitLab lab menggunakan **`https`** pada port **`8929`** | `git remote set-url gitlab https://gitlab.lab.test:8929/NAMA_ANDA/devsecops-lab.git`. Jangan guna `http://` atau tinggalkan `:8929` |
+| `HTTP Basic: Access denied` atau `Authentication failed` | Kata laluan salah, akaun ada 2FA, atau Git menggunakan kelayakan lama yang disimpan | Guna personal access token (Langkah 0d). Kosongkan kelayakan lama: `git credential-cache exit` |
+| `remote: The project you were looking for could not be found` | Namespace atau nama projek dalam URL salah, atau anda tiada akses | Bandingkan URL `git remote -v` dengan alamat projek dalam pelayar, huruf demi huruf |
+| `! [rejected] main -> main (fetch first)` | Projek dicipta dengan README, jadi GitLab sudah ada commit yang tiada pada laptop | Paling mudah: padam projek (**Settings → General → Advanced → Delete project**) dan cipta semula tanpa README. Atau gabungkan: `git pull --no-rebase --allow-unrelated-histories gitlab main`, kemudian push semula |
+| `You are not allowed to push code to protected branches` | Peranan anda dalam projek bukan *Maintainer*/*Owner*, atau `main` dilindungi dengan *No one* untuk push | Pemilik projek boleh push. Untuk push pertama, semak **Settings → Repository → Protected branches** |
+| `git push` ke `upstream`: `Invalid username or token` | Anda menolak ke GitHub instruktur, bukan GitLab | Sentiasa `git push -u gitlab main` pada kali pertama |
+
+</div>
+
 ### 6.1 Langkah 1: tarik fail modul daripada repo instruktur
 
 **Apa.** Tiga fail Modul 6 ada dalam repo lab instruktur: `keselamatan.yml` (pipeline GitHub Actions), `gitlab-ci.yml` (pipeline GitLab CI) dan `laravel-hash.patch` (tampalan bcrypt Trek B, Makmal 6.3). Tarik ke dalam repo anda; tiada salinan dari `~/um-devsecops`.
@@ -240,7 +330,7 @@ git push -u origin main
 
 <div class="ci ci-gl" markdown="1">
 
-**Commit dan tolak ke GitLab.** Instruktur sudah mencipta projek kosong `pesertaNN/devsecops-lab` untuk anda di `https://gitlab.lab.test:8929` (log masuk sebagai `pesertaNN`, kata laluan daripada instruktur). Dari `~/devsecops-lab`:
+**Commit dan tolak ke GitLab.** Projek `pesertaNN/devsecops-lab` di `https://gitlab.lab.test:8929` sudah wujud dan sudah menerima push pertama (Langkah 0). Dari `~/devsecops-lab`:
 
 ```bash
 git commit -m "Pembaikan keselamatan Modul 1 hingga 5"
@@ -248,7 +338,7 @@ git remote -v
 git push gitlab main
 ```
 
-`git remote -v` mesti menunjukkan remote `gitlab` (daripada Persediaan 4d). Jika tiada, tambah dahulu: `git remote rename origin upstream` dan `git remote add gitlab https://gitlab.lab.test:8929/pesertaNN/devsecops-lab.git`, kemudian `git push -u gitlab main`. Jangan tolak ke `upstream` atau `origin` yang menunjuk ke GitHub instruktur: ia memberi `Invalid username or token`. Git meminta nama pengguna dan kata laluan GitLab anda. Jika `git` memberi ralat sijil (`SSL certificate problem`), CA lab belum dipercayai dalam terminal Ubuntu: ulang Persediaan 4b.
+`git remote -v` mesti menunjukkan remote `gitlab` (daripada Langkah 0 atau Persediaan 4d). Jika tiada, ulang Langkah 0c dan 0e. Jangan tolak ke `upstream` atau `origin` yang menunjuk ke GitHub instruktur: ia memberi `Invalid username or token`. Git meminta nama pengguna dan kata laluan GitLab anda. Jika `git` memberi ralat sijil (`SSL certificate problem`), CA lab belum dipercayai dalam terminal Ubuntu: ulang Persediaan 4b.
 
 **Sahkan.** Buka projek anda di GitLab dan muat semula: fail `gitlab-ci.yml`, `.gitignore` dan `gitleaks-baseline.json` mesti kelihatan di akar. (Pipeline ringkas Makmal 2.8 mungkin berjalan sekali lagi: biarkan.)
 
