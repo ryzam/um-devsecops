@@ -344,6 +344,26 @@ gitleaks git . --no-banner --baseline-path gitleaks-baseline.json -l error; echo
 gitleaks git . --no-banner -f json -r gitleaks-baseline.json -l error
 ```
 
+**Ralat `could not open gitleaks-baseline.json`?** Fail baseline belum wujud dalam folder ini (contohnya anda bermula dengan folder baharu, atau Makmal 1.6 Langkah 3 belum dibuat). Jana baseline dahulu dari akar repo:
+
+```bash
+gitleaks git . --no-banner -r gitleaks-baseline.json
+ls -l gitleaks-baseline.json
+```
+
+Arahan ini mengimbas sejarah git dan menulis semua temuan semasa ke `gitleaks-baseline.json` (format JSON). Ia mungkin mencetak `leaks found` dan `exit=1`: itu dijangka, kerana temuan itulah yang sedang direkodkan sebagai baseline. Kemudian ulang arahan asal di atas (`gitleaks git . --no-banner --baseline-path gitleaks-baseline.json -l error`); kali ini ia mesti memberi `exit=0`.
+
+> Baseline menerima **semua** temuan yang wujud sekarang. Sebelum menjananya, pastikan tiada secret sebenar (yang belum diputar) dalam sejarah: baca senarai temuan dalam fail itu (`grep '"RuleID"\|"File"' gitleaks-baseline.json`).
+
+**Masalah lazim**
+
+| Mesej | Punca | Pembaikan |
+|---|---|---|
+| `could not open gitleaks-baseline.json` atau `no such file or directory` | Fail baseline belum dijana dalam folder repo ini | `gitleaks git . --no-banner -r gitleaks-baseline.json`, kemudian ulang `gitleaks git . --no-banner --baseline-path gitleaks-baseline.json -l error` |
+| `exit=1` dengan `leaks found` semasa menjana baseline | Dijangka: temuan sedang direkodkan | Abaikan; jalankan semakan dengan `--baseline-path` |
+| `exit=1` semasa semakan dengan `--baseline-path` | Ada secret baharu selepas baseline dijana, atau baseline lapuk | Baca temuan. Jika ia secret lama makmal, jana semula baseline; jika secret baharu anda, keluarkan ia (Modul 1) |
+| Job Gitleaks dalam pipeline gagal pada secret lama makmal, walaupun semakan setempat `exit=0` | `gitleaks-baseline.json` belum di-commit, jadi pipeline berjalan tanpa baseline (ia hanya guna `--baseline-path` jika fail wujud) | `git add gitleaks-baseline.json`, commit dan push (Langkah 5) |
+
 ### 6.1 Langkah 4: `.trivyignore` (Trek A sahaja): risiko yang diterima
 
 <div class="trk trk-a" markdown="1">

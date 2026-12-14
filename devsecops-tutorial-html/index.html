@@ -7860,6 +7860,46 @@ gitleaks git . --no-banner --baseline-path gitleaks-baseline.json -l error; echo
 <p><code>exit=0</code> bermakna baseline masih sepadan dengan sejarah anda. Jika fail tiada, atau <code>exit=1</code> hanya kerana secret lama makmal (bukan secret yang anda tambah sendiri), jana semula baseline seperti dalam Modul 1, kemudian ulang arahan semakan:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">gitleaks git . --no-banner -f json -r gitleaks-baseline.json -l error
 </code></pre></div>
+<p><strong>Ralat <code>could not open gitleaks-baseline.json</code>?</strong> Fail baseline belum wujud dalam folder ini (contohnya anda bermula dengan folder baharu, atau Makmal 1.6 Langkah 3 belum dibuat). Jana baseline dahulu dari akar repo:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">gitleaks git . --no-banner -r gitleaks-baseline.json
+ls -l gitleaks-baseline.json
+</code></pre></div>
+<p>Arahan ini mengimbas sejarah git dan menulis semua temuan semasa ke <code>gitleaks-baseline.json</code> (format JSON). Ia mungkin mencetak <code>leaks found</code> dan <code>exit=1</code>: itu dijangka, kerana temuan itulah yang sedang direkodkan sebagai baseline. Kemudian ulang arahan asal di atas (<code>gitleaks git . --no-banner --baseline-path gitleaks-baseline.json -l error</code>); kali ini ia mesti memberi <code>exit=0</code>.</p>
+<blockquote>
+<p>Baseline menerima <strong>semua</strong> temuan yang wujud sekarang. Sebelum menjananya, pastikan tiada secret sebenar (yang belum diputar) dalam sejarah: baca senarai temuan dalam fail itu (<code>grep '"RuleID"\|"File"' gitleaks-baseline.json</code>).</p>
+</blockquote>
+<p><strong>Masalah lazim</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Mesej</th>
+<th>Punca</th>
+<th>Pembaikan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>could not open gitleaks-baseline.json</code> atau <code>no such file or directory</code></td>
+<td>Fail baseline belum dijana dalam folder repo ini</td>
+<td><code>gitleaks git . --no-banner -r gitleaks-baseline.json</code>, kemudian ulang <code>gitleaks git . --no-banner --baseline-path gitleaks-baseline.json -l error</code></td>
+</tr>
+<tr>
+<td><code>exit=1</code> dengan <code>leaks found</code> semasa menjana baseline</td>
+<td>Dijangka: temuan sedang direkodkan</td>
+<td>Abaikan; jalankan semakan dengan <code>--baseline-path</code></td>
+</tr>
+<tr>
+<td><code>exit=1</code> semasa semakan dengan <code>--baseline-path</code></td>
+<td>Ada secret baharu selepas baseline dijana, atau baseline lapuk</td>
+<td>Baca temuan. Jika ia secret lama makmal, jana semula baseline; jika secret baharu anda, keluarkan ia (Modul 1)</td>
+</tr>
+<tr>
+<td>Job Gitleaks dalam pipeline gagal pada secret lama makmal, walaupun semakan setempat <code>exit=0</code></td>
+<td><code>gitleaks-baseline.json</code> belum di-commit, jadi pipeline berjalan tanpa baseline (ia hanya guna <code>--baseline-path</code> jika fail wujud)</td>
+<td><code>git add gitleaks-baseline.json</code>, commit dan push (Langkah 5)</td>
+</tr>
+</tbody>
+</table></div>
 <h3 id="m6-6-1-langkah-4-trivyignore-trek-a-sahaja-risiko-yang-diterima"><a class="hl" href="#m6-6-1-langkah-4-trivyignore-trek-a-sahaja-risiko-yang-diterima">6.1 Langkah 4: <code>.trivyignore</code> (Trek A sahaja): risiko yang diterima</a></h3>
 <div class="trk trk-a">
 <p><strong>Apa.</strong> Satu baris yang menerima CVE-2025-6965 (<code>SQLitePCLRaw.lib.e_sqlite3</code>, tiada versi dibaiki) sehingga tarikh luput, sama seperti <a href="#m3-makmal-3-4-bila-tiada-versi-yang-dibaiki">Makmal 3.4</a>. Makmal 3.4 membuang fail ini pada akhirnya (<code>rm -f .trivyignore</code>), jadi cipta semula:</p>
