@@ -7331,7 +7331,7 @@ jobs:
 </ol>
 <blockquote>
 <p><strong>Pilih platform anda</strong> dalam menu kiri, di bawah <strong>Platform CI (Modul 6)</strong>. Bahagian bertanda "Platform: GitHub Actions" atau "Platform: GitLab CI" hanya dipaparkan untuk pilihan anda. Bahagian tanpa tanda terpakai untuk kedua-duanya.</p>
-<p>Prasyarat: Modul 1 hingga 5 siap, robot account Harbor <code>ci</code> daripada <a href="#m4-makmal-4-6-robot-account-untuk-ci">Modul 4</a>, dan imej <code>:selamat</code> anda sudah ada di Harbor. Untuk GitHub: akaun GitHub. Untuk GitLab: projek di GitLab yang diberi instruktur, dengan runner jenis Docker.</p>
+<p>Prasyarat: Modul 1 hingga 5 siap, robot account Harbor <code>ci</code> daripada <a href="#m4-makmal-4-6-robot-account-untuk-ci">Modul 4</a>, dan imej <code>:selamat</code> anda sudah ada di Harbor. Untuk GitHub: akaun GitHub. Untuk GitLab: GitLab anda sendiri (pada server anda) dengan akaun pengguna anda, dan runner jenis Docker yang didaftarkan pada GitLab itu.</p>
 </blockquote>
 <h2 id="m6-jadual"><a class="hl" href="#m6-jadual">Jadual</a></h2>
 <div class="tbl"><table>
@@ -7571,8 +7571,30 @@ source alat.sh
 </code></pre></div>
 <h3 id="m6-6-1-langkah-0-gitlab-ci-sahaja-sediakan-projek-gitlab-dan-uji-push"><a class="hl" href="#m6-6-1-langkah-0-gitlab-ci-sahaja-sediakan-projek-gitlab-dan-uji-push">6.1 Langkah 0 (GitLab CI sahaja): sediakan projek GitLab dan uji push</a></h3>
 <div class="ci ci-gl">
-<p>Buat langkah ini <strong>dahulu</strong>, sebelum menyentuh fail pipeline: ia membuktikan laptop anda boleh menolak kod ke GitLab lab. Jika anda sudah menolak dalam Persediaan 4d dan projek anda di GitLab sudah berisi fail, langkau ke Langkah 1.</p>
-<p><strong>Gambaran.</strong> Anda <strong>tidak</strong> membuat folder baharu. Folder projek tempatan ialah repo lab yang sedia ada, <code>~/devsecops-lab</code> (jangan klon semula). Yang perlu dibuat hanyalah <strong>projek kosong</strong> di GitLab, kemudian <code>~/devsecops-lab</code> ditolak ke sana:</p>
+<p>Buat langkah ini <strong>dahulu</strong>, sebelum menyentuh fail pipeline: ia membuktikan laptop anda boleh menolak kod ke GitLab anda. Jika projek anda di GitLab sudah berisi fail daripada push sebelum ini, langkau ke Langkah 1.</p>
+<p><strong>GitLab siapa?</strong> Anda menggunakan <strong>GitLab anda sendiri</strong>, yang dipasang pada server anda (atau GitLab organisasi anda). Instruktur tidak mencipta akaun atau projek untuk anda. Dalam langkah di bawah, gantikan dua pemegang tempat ini dengan nilai anda:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Pemegang tempat</th>
+<th>Maksud</th>
+<th>Contoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;url-gitlab-anda&gt;</code></td>
+<td>alamat GitLab anda, termasuk <code>https://</code> dan port jika bukan 443</td>
+<td><code>https://gitlab.contoh.my</code> atau <code>https://10.0.0.5:8443</code></td>
+</tr>
+<tr>
+<td><code>&lt;pengguna&gt;</code></td>
+<td>nama pengguna (atau kumpulan) GitLab yang akan memiliki projek</td>
+<td><code>ali</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Gambaran.</strong> Anda <strong>tidak</strong> membuat folder baharu. Folder projek tempatan ialah repo lab yang sedia ada, <code>~/devsecops-lab</code> (jangan klon semula). Yang perlu dibuat hanyalah <strong>projek kosong</strong> di GitLab anda, kemudian <code>~/devsecops-lab</code> ditolak ke sana:</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -7590,7 +7612,7 @@ source alat.sh
 <tr>
 <td>GitLab</td>
 <td>pemilik projek (namespace)</td>
-<td>nama pengguna anda, contohnya <code>peserta03</code></td>
+<td><code>&lt;pengguna&gt;</code></td>
 </tr>
 <tr>
 <td>GitLab</td>
@@ -7600,38 +7622,38 @@ source alat.sh
 <tr>
 <td>Git</td>
 <td>remote</td>
-<td><code>gitlab</code> → <code>https://gitlab.lab.test:8929/peserta03/devsecops-lab.git</code></td>
+<td><code>gitlab</code> → <code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code></td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Langkah 0a: semak sambungan ke GitLab.</strong> Dalam terminal Ubuntu:</p>
-<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">getent hosts gitlab.lab.test
-curl -s -o /dev/null -w &quot;GitLab: %{http_code}\n&quot; https://gitlab.lab.test:8929/users/sign_in
+<p><strong>Langkah 0a: semak sambungan ke GitLab.</strong> Dalam terminal Ubuntu, tetapkan alamat GitLab anda sekali untuk sesi ini (tanpa <code>/</code> di hujung), kemudian uji:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">GL='&lt;url-gitlab-anda&gt;'      # contoh: GL=https://gitlab.contoh.my
+curl -s -o /dev/null -w &quot;GitLab: %{http_code}\n&quot; &quot;$GL/users/sign_in&quot;
 </code></pre></div>
-<p><strong>Sahkan.</strong> Baris pertama mencetak <code>192.53.174.104  gitlab.lab.test</code>, dan baris kedua <code>GitLab: 200</code>. Jika tidak, lihat jadual masalah di bawah sebelum meneruskan.</p>
-<p><strong>Langkah 0b: cipta projek kosong di GitLab.</strong> Dalam pelayar, buka <a href="https://gitlab.lab.test:8929" target="_blank" rel="noopener">https://gitlab.lab.test:8929</a> dan log masuk sebagai pengguna anda (bukan <code>root</code>). Kemudian:</p>
+<p><strong>Sahkan.</strong> Arahan mencetak <code>GitLab: 200</code>. Jika tidak, lihat jadual masalah di bawah sebelum meneruskan.</p>
+<p><strong>Langkah 0b: cipta projek kosong di GitLab.</strong> Dalam pelayar, buka <code>&lt;url-gitlab-anda&gt;</code> dan log masuk sebagai pengguna anda (elakkan <code>root</code> untuk kerja harian). Kemudian:</p>
 <ol>
 <li>Klik <strong>+</strong> (atau <strong>New project</strong>) → <strong>Create blank project</strong>.</li>
-<li><strong>Project name</strong>: <code>devsecops-lab</code>. <strong>Project URL</strong>: pilih nama pengguna anda sebagai namespace. <strong>Project slug</strong> mesti <code>devsecops-lab</code>.</li>
+<li><strong>Project name</strong>: <code>devsecops-lab</code>. <strong>Project URL</strong>: pilih <code>&lt;pengguna&gt;</code> sebagai namespace. <strong>Project slug</strong> mesti <code>devsecops-lab</code>.</li>
 <li><strong>Visibility Level</strong>: <strong>Private</strong>.</li>
 <li><strong>Nyahpilih</strong> <em>Initialize repository with a README</em>. Ini penting: projek mesti <strong>kosong sepenuhnya</strong>, jika tidak push pertama ditolak (lihat jadual masalah).</li>
 <li>Klik <strong>Create project</strong>.</li>
 </ol>
-<p><strong>Sahkan.</strong> Halaman projek memaparkan <em>"The repository for this project is empty"</em> bersama arahan push. Alamat dalam pelayar ialah <code>https://gitlab.lab.test:8929/NAMA_ANDA/devsecops-lab</code>.</p>
+<p><strong>Sahkan.</strong> Halaman projek memaparkan <em>"The repository for this project is empty"</em> bersama arahan push. Alamat dalam pelayar ialah <code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab</code>.</p>
 <blockquote>
-<p>Jika instruktur sudah mencipta projek ini untuk anda (Persediaan, jadual Bahagian 4), jangan cipta yang kedua: buka sahaja projek itu dan pastikan ia kosong.</p>
+<p>Jika anda sudah pernah mencipta projek <code>devsecops-lab</code> di GitLab anda, jangan cipta yang kedua: buka sahaja projek itu dan pastikan ia kosong (atau langkau ke Langkah 1 jika ia sudah berisi repo lab anda).</p>
 </blockquote>
-<p><strong>Langkah 0c: sambungkan <code>~/devsecops-lab</code> kepada projek itu.</strong> Gantikan <code>peserta03</code> dengan nama pengguna anda:</p>
+<p><strong>Langkah 0c: sambungkan <code>~/devsecops-lab</code> kepada projek itu.</strong> Gantikan <code>&lt;pengguna&gt;</code> dengan nama pengguna GitLab anda (<code>GL</code> sudah ditetapkan dalam Langkah 0a):</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/devsecops-lab
-U=peserta03
+U='&lt;pengguna&gt;'              # contoh: U=ali
 git remote -v
 git remote | grep -qx upstream || git remote rename origin upstream
-git remote | grep -qx gitlab &amp;&amp; git remote set-url gitlab https://gitlab.lab.test:8929/$U/devsecops-lab.git \
-  || git remote add gitlab https://gitlab.lab.test:8929/$U/devsecops-lab.git
+git remote | grep -qx gitlab &amp;&amp; git remote set-url gitlab &quot;$GL/$U/devsecops-lab.git&quot; \
+  || git remote add gitlab &quot;$GL/$U/devsecops-lab.git&quot;
 git remote -v
 </code></pre></div>
 <p><strong>Kenapa.</strong> <code>upstream</code> ialah repo instruktur di GitHub (baca sahaja; anda menarik fail modul daripadanya). <code>gitlab</code> ialah projek anda (baca dan tulis). Arahan di atas selamat diulang: ia tidak mencipta remote berganda, dan membetulkan alamat <code>gitlab</code> jika salah.</p>
-<p><strong>Sahkan.</strong> <code>git remote -v</code> akhir menunjukkan <code>gitlab</code> ke <code>https://gitlab.lab.test:8929/peserta03/devsecops-lab.git</code> (dengan <code>https</code> dan port <code>8929</code>), dan <code>upstream</code> ke GitHub instruktur.</p>
+<p><strong>Sahkan.</strong> <code>git remote -v</code> akhir menunjukkan <code>gitlab</code> ke <code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code> (sama seperti alamat projek dalam pelayar, ditambah <code>.git</code>), dan <code>upstream</code> ke GitHub instruktur.</p>
 <p><strong>Langkah 0d: pengesahan Git ke GitLab.</strong> Git meminta <em>Username</em> dan <em>Password</em> semasa push. Gunakan nama pengguna GitLab anda dan <strong>kata laluan GitLab</strong> anda. Jika akaun anda menggunakan pengesahan dua faktor (2FA), atau kata laluan ditolak walaupun betul di pelayar, guna <strong>personal access token</strong> sebagai ganti kata laluan:</p>
 <ol>
 <li>Di GitLab: avatar anda → <strong>Edit profile</strong> → <strong>Access tokens</strong> (dalam versi baharu: <em>Personal access tokens</em>) → <strong>Add new token</strong>.</li>
@@ -7646,7 +7668,7 @@ git remote -v
 git ls-remote gitlab main
 git rev-parse main
 </code></pre></div>
-<p><strong>Sahkan.</strong> <code>git push</code> berakhir dengan <code>branch 'main' set up to track 'gitlab/main'</code>. Dua hash daripada <code>git ls-remote</code> dan <code>git rev-parse</code> mesti <strong>sama</strong>: GitLab kini memegang commit yang sama dengan laptop anda. Muat semula halaman projek dalam pelayar: anda akan melihat <code>aspnet-app</code>, <code>laravel-app</code>, <code>k8s</code> dan <code>terraform</code>. Jika <code>.gitlab-ci.yml</code> dari Makmal 2.8 sudah di-commit, pipeline juga mula berjalan (<strong>Build → Pipelines</strong>); itu dijangka.</p>
+<p><strong>Sahkan.</strong> <code>git push</code> berakhir dengan <code>branch 'main' set up to track 'gitlab/main'</code>. Dua hash daripada <code>git ls-remote</code> dan <code>git rev-parse</code> mesti <strong>sama</strong>: GitLab kini memegang commit yang sama dengan laptop anda. Muat semula halaman projek dalam pelayar: anda akan melihat <code>aspnet-app</code>, <code>laravel-app</code>, <code>k8s</code> dan <code>terraform</code>. Jika <code>.gitlab-ci.yml</code> dari Makmal 2.8 sudah di-commit dan GitLab anda ada runner, pipeline juga mula berjalan (<strong>Build → Pipelines</strong>); itu dijangka.</p>
 <p><strong>Masalah lazim</strong></p>
 <div class="tbl"><table>
 <thead>
@@ -7658,24 +7680,24 @@ git rev-parse main
 </thead>
 <tbody>
 <tr>
-<td><code>Could not resolve host: gitlab.lab.test</code></td>
-<td>WSL tidak tahu alamat nama itu</td>
-<td>Tambah <code>192.53.174.104 harbor.lab.test gitlab.lab.test</code> dalam <code>/etc/hosts</code> Ubuntu (Persediaan 4a). Jika baris itu hilang selepas restart, tetapkan <code>generateHosts = false</code> dalam <code>/etc/wsl.conf</code> dan <code>wsl --shutdown</code></td>
+<td><code>Could not resolve host: ...</code></td>
+<td>WSL tidak tahu alamat nama GitLab anda</td>
+<td>Semak ejaan <code>$GL</code>. Jika GitLab anda tiada DNS, tambah baris <code>&lt;IP-server&gt; &lt;nama-gitlab&gt;</code> dalam <code>/etc/hosts</code> Ubuntu (seperti Persediaan 4a). Jika baris itu hilang selepas restart, tetapkan <code>generateHosts = false</code> dalam <code>/etc/wsl.conf</code> dan <code>wsl --shutdown</code></td>
 </tr>
 <tr>
-<td><code>Failed to connect to gitlab.lab.test port 8929</code> atau tamat masa</td>
-<td>Port 8929 disekat rangkaian anda, atau pelayan GitLab tidak berjalan</td>
-<td>Cuba <code>curl</code> Langkah 0a dari rangkaian lain (contohnya hotspot telefon). Jika masih gagal, beritahu instruktur</td>
+<td><code>Failed to connect to ... port ...</code> atau tamat masa</td>
+<td>GitLab tidak berjalan, port disekat firewall server anda, atau port dalam URL salah</td>
+<td>Semak GitLab hidup pada server anda dan port dibuka. Cuba <code>curl</code> Langkah 0a dari rangkaian lain (contohnya hotspot telefon)</td>
 </tr>
 <tr>
-<td><code>SSL certificate problem: unable to get local issuer certificate</code></td>
-<td>Ubuntu belum mempercayai CA lab</td>
-<td>Persediaan 4b langkah 3. Jangan matikan pengesahan sijil (<code>http.sslVerify false</code>)</td>
+<td><code>SSL certificate problem: unable to get local issuer certificate</code> atau <code>self-signed certificate</code></td>
+<td>Sijil GitLab anda ditandatangani oleh CA yang Ubuntu belum percayai</td>
+<td>Salin sijil CA GitLab anda ke <code>/usr/local/share/ca-certificates/gitlab-ca.crt</code> dan jalankan <code>sudo update-ca-certificates</code> (cara sama seperti Persediaan 4b). Jangan matikan pengesahan sijil (<code>http.sslVerify false</code>)</td>
 </tr>
 <tr>
-<td><code>SSL routines::wrong version number</code>, <code>Empty reply from server</code>, atau alamat tanpa port</td>
-<td>URL salah: GitLab lab menggunakan <strong><code>https</code></strong> pada port <strong><code>8929</code></strong></td>
-<td><code>git remote set-url gitlab https://gitlab.lab.test:8929/NAMA_ANDA/devsecops-lab.git</code>. Jangan guna <code>http://</code> atau tinggalkan <code>:8929</code></td>
+<td><code>SSL routines::wrong version number</code> atau <code>Empty reply from server</code></td>
+<td>Skema atau port salah: contohnya <code>https://</code> pada port HTTP, atau port tertinggal</td>
+<td>Guna alamat <strong>tepat</strong> seperti dalam pelayar: <code>git remote set-url gitlab &lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code></td>
 </tr>
 <tr>
 <td><code>HTTP Basic: Access denied</code> atau <code>Authentication failed</code></td>
@@ -7783,12 +7805,12 @@ git push -u origin main
 </blockquote>
 </div>
 <div class="ci ci-gl">
-<p><strong>Commit dan tolak ke GitLab.</strong> Projek <code>pesertaNN/devsecops-lab</code> di <code>https://gitlab.lab.test:8929</code> sudah wujud dan sudah menerima push pertama (Langkah 0). Dari <code>~/devsecops-lab</code>:</p>
+<p><strong>Commit dan tolak ke GitLab.</strong> Projek <code>&lt;pengguna&gt;/devsecops-lab</code> di GitLab anda (<code>&lt;url-gitlab-anda&gt;</code>) sudah wujud dan sudah menerima push pertama (Langkah 0). Dari <code>~/devsecops-lab</code>:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git commit -m &quot;Pembaikan keselamatan Modul 1 hingga 5&quot;
 git remote -v
 git push gitlab main
 </code></pre></div>
-<p><code>git remote -v</code> mesti menunjukkan remote <code>gitlab</code> (daripada Langkah 0 atau Persediaan 4d). Jika tiada, ulang Langkah 0c dan 0e. Jangan tolak ke <code>upstream</code> atau <code>origin</code> yang menunjuk ke GitHub instruktur: ia memberi <code>Invalid username or token</code>. Git meminta nama pengguna dan kata laluan GitLab anda. Jika <code>git</code> memberi ralat sijil (<code>SSL certificate problem</code>), CA lab belum dipercayai dalam terminal Ubuntu: ulang Persediaan 4b.</p>
+<p><code>git remote -v</code> mesti menunjukkan remote <code>gitlab</code> ke GitLab anda (daripada Langkah 0). Jika tiada, ulang Langkah 0c dan 0e. Jangan tolak ke <code>upstream</code> atau <code>origin</code> yang menunjuk ke GitHub instruktur: ia memberi <code>Invalid username or token</code>. Git meminta nama pengguna dan kata laluan GitLab anda. Jika <code>git</code> memberi ralat sijil (<code>SSL certificate problem</code>), CA GitLab anda belum dipercayai dalam terminal Ubuntu: lihat jadual masalah Langkah 0.</p>
 <p><strong>Sahkan.</strong> Buka projek anda di GitLab dan muat semula: fail <code>gitlab-ci.yml</code>, <code>.gitignore</code> dan <code>gitleaks-baseline.json</code> mesti kelihatan di akar. (Pipeline ringkas Makmal 2.8 mungkin berjalan sekali lagi: biarkan.)</p>
 </div>
 <h3 id="m6-6-1-langkah-6-pembolehubah-dan-secret"><a class="hl" href="#m6-6-1-langkah-6-pembolehubah-dan-secret">6.1 Langkah 6: pembolehubah dan secret</a></h3>
@@ -7913,7 +7935,7 @@ git push gitlab main
 </blockquote>
 <p><strong>Kenapa jenis File.</strong> Untuk pembolehubah jenis <strong>File</strong>, GitLab menulis nilai ke fail sementara dan memberi job <strong>laluan</strong> fail itu. Pipeline menggunakannya terus sebagai laluan: <code>SSL_CERT_FILE: $HARBOR_CA</code> dan <code>cosign sign --key "$COSIGN_PRIVATE_KEY"</code>.</p>
 <p><strong>Sahkan.</strong> Senarai Variables menunjukkan 5 baris setakat ini. Lajur <strong>Type</strong> menunjukkan <code>File</code> untuk <code>HARBOR_CA</code>; <code>HARBOR_PASSWORD</code> bertanda Masked dan Protected.</p>
-<p><strong>Runner.</strong> Pipeline ini memerlukan runner jenis Docker yang boleh mencapai <code>harbor.lab.test</code> dan memasang soket Docker (<code>/var/run/docker.sock</code>) supaya job <code>imej</code> boleh membina imej. Instruktur sudah menyediakan satu runner untuk semua projek (runner peringkat instance, tiga job serentak). Dengan sepuluh peserta, job anda mungkin menunggu giliran beberapa minit apabila ramai menolak serentak: tunggu, jangan tolak berulang kali. Soket Docker memberi job kuasa penuh ke atas Docker hos, jadi susunan ini wajar untuk makmal sahaja; Makmal 6.4 membincangkannya.</p>
+<p><strong>Runner.</strong> Pipeline ini memerlukan runner jenis Docker yang didaftarkan pada <strong>GitLab anda</strong> (runner projek atau instance), yang memasang soket Docker (<code>/var/run/docker.sock</code>) supaya job <code>imej</code> boleh membina imej. Semak di <strong>Settings → CI/CD → Runners</strong>: mesti ada sekurang-kurangnya satu runner berstatus hijau (<em>online</em>); jika tiada, pasang GitLab Runner pada server anda dan daftarkannya dengan executor <code>docker</code> (<a href="https://docs.gitlab.com/runner/install/" target="_blank" rel="noopener">https://docs.gitlab.com/runner/install/</a>). Hos runner mesti boleh mencapai <code>harbor.lab.test</code>: tambah baris <code>harbor.lab.test</code> dalam <code>/etc/hosts</code> server itu seperti Persediaan 4a, dan kerana job menolak melalui Docker hos, letak CA lab di <code>/etc/docker/certs.d/harbor.lab.test/ca.crt</code> pada server itu. Soket Docker memberi job kuasa penuh ke atas Docker hos, jadi susunan ini wajar untuk makmal sahaja; Makmal 6.4 membincangkannya.</p>
 </div>
 <hr />
 <h2 id="m6-makmal-6-2-cosign-tandatangan-dan-sahkan-secara-setempat"><a class="hl" href="#m6-makmal-6-2-cosign-tandatangan-dan-sahkan-secara-setempat">Makmal 6.2: cosign: tandatangan dan sahkan secara setempat</a><label class="done-toggle"><input type="checkbox" data-k="m6-makmal-6-2-cosign-tandatangan-dan-sahkan-secara-setempat" data-m="m6"><span>Selesai</span></label></h2>
