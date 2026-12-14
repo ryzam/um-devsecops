@@ -353,7 +353,7 @@ ls -l gitleaks-baseline.json
 
 Arahan ini mengimbas sejarah git dan menulis semua temuan semasa ke `gitleaks-baseline.json` (format JSON). Ia mungkin mencetak `leaks found` dan `exit=1`: itu dijangka, kerana temuan itulah yang sedang direkodkan sebagai baseline. Kemudian ulang arahan asal di atas (`gitleaks git . --no-banner --baseline-path gitleaks-baseline.json -l error`); kali ini ia mesti memberi `exit=0`.
 
-> Baseline menerima **semua** temuan yang wujud sekarang. Sebelum menjananya, pastikan tiada secret sebenar (yang belum diputar) dalam sejarah: baca senarai temuan dalam fail itu (`grep '"RuleID"\|"File"' gitleaks-baseline.json`).
+> Baseline menerima **semua** temuan yang wujud sekarang. Selepas menjananya, baca senarai temuan dalam fail itu dan pastikan semuanya secret lama makmal atau secret yang sudah diputar (`grep '"RuleID"\|"File"' gitleaks-baseline.json`).
 
 **Masalah lazim**
 
