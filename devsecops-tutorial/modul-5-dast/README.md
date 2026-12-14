@@ -36,7 +36,7 @@ test -f ~/devsecops-lab/alat.sh && echo "OK: alat.sh" || echo "TIADA: alat.sh (L
 docker image inspect ghcr.io/zaproxy/zaproxy:2.17.0 >/dev/null 2>&1 && echo "OK: imej ZAP" || echo "TIADA: imej ZAP (Langkah 3)"
 docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zaproxy:2.17.0 /home/zap/.ZAP/plugin 2>/dev/null | grep -q pscanrulesBeta && echo "OK: add-on ZAP" || echo "TIADA: add-on ZAP dalam volume zap-home (Langkah 3)"
 docker image inspect aspnet-app:latest >/dev/null 2>&1 && echo "OK: imej aspnet-app:latest" || echo "TIADA: imej aspnet-app:latest (Langkah 4)"
-grep -qs pelan.html ~/devsecops-lab/zap-plan.yaml && test -f ~/devsecops-lab/ringkas-zap.py && echo "OK: fail ZAP dalam repo lab" || echo "TIADA: fail ZAP terkini (Langkah 3: git pull)"
+grep -qs pelan.html ~/devsecops-lab/zap-plan.yaml && test -f ~/devsecops-lab/ringkas-zap.py && test -f ~/devsecops-lab/aspnet-dast.patch && test -f ~/devsecops-lab/laravel-dast.patch && echo "OK: fail ZAP dan tampalan DAST dalam repo lab" || echo "TIADA: fail ZAP/tampalan DAST terkini (Langkah 3: git pull)"
 git apply --check -R ~/um-devsecops/devsecops-tutorial/modul-2-sast/aspnet-sast.patch 2>/dev/null && echo "OK: tampalan SAST Modul 2" || echo "TIADA: tampalan SAST Modul 2 (Langkah 5)"
 ```
 
@@ -52,7 +52,7 @@ test -f ~/devsecops-lab/alat.sh && echo "OK: alat.sh" || echo "TIADA: alat.sh (L
 docker image inspect ghcr.io/zaproxy/zaproxy:2.17.0 >/dev/null 2>&1 && echo "OK: imej ZAP" || echo "TIADA: imej ZAP (Langkah 3)"
 docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zaproxy:2.17.0 /home/zap/.ZAP/plugin 2>/dev/null | grep -q pscanrulesBeta && echo "OK: add-on ZAP" || echo "TIADA: add-on ZAP dalam volume zap-home (Langkah 3)"
 docker image inspect laravel-app:latest >/dev/null 2>&1 && echo "OK: imej laravel-app:latest" || echo "TIADA: imej laravel-app:latest (Langkah 4)"
-grep -qs pelan.html ~/devsecops-lab/zap-plan.yaml && test -f ~/devsecops-lab/ringkas-zap.py && echo "OK: fail ZAP dalam repo lab" || echo "TIADA: fail ZAP terkini (Langkah 3: git pull)"
+grep -qs pelan.html ~/devsecops-lab/zap-plan.yaml && test -f ~/devsecops-lab/ringkas-zap.py && test -f ~/devsecops-lab/aspnet-dast.patch && test -f ~/devsecops-lab/laravel-dast.patch && echo "OK: fail ZAP dan tampalan DAST dalam repo lab" || echo "TIADA: fail ZAP/tampalan DAST terkini (Langkah 3: git pull)"
 git apply --check -R ~/um-devsecops/devsecops-tutorial/modul-2-sast/laravel-sast.patch 2>/dev/null && echo "OK: tampalan SAST Modul 2" || echo "TIADA: tampalan SAST Modul 2 (Langkah 5)"
 ```
 
@@ -93,7 +93,7 @@ cd ~
 git clone https://github.com/ryzam/um-devsecops.git
 ```
 
-**Repo lab.** **Jangan** klon semula `~/devsecops-lab` dan jangan jalankan `git pull` sesuka hati di dalamnya (Langkah 3 menarik fail ZAP dengan arahan khusus): folder itu ialah kerja anda daripada Modul 1 hingga 4, dan semua langkah di bawah bergantung padanya. Sahkan ia masih ada:
+**Repo lab.** **Jangan** klon semula `~/devsecops-lab` dan jangan jalankan `git pull` sesuka hati di dalamnya (Langkah 3 menarik fail modul dengan arahan khusus): folder itu ialah kerja anda daripada Modul 1 hingga 4, dan semua langkah di bawah bergantung padanya. Sahkan ia masih ada:
 
 ```bash
 cd ~/devsecops-lab
@@ -103,7 +103,7 @@ git status --short
 
 `git log` mesti menunjukkan sejarah repo (sekurang-kurangnya tiga commit), dan `git status` menunjukkan fail yang anda ubah tetapi belum di-commit (contohnya tampalan Modul 2). Jika folder itu sudah tiada atau `git log` memberi `not a git repository`, **berhenti dan beritahu instruktur** sebelum meneruskan.
 
-### Langkah 3: alat.sh, imej ZAP, add-on ZAP dan fail ZAP
+### Langkah 3: alat.sh, imej ZAP, add-on ZAP dan fail modul
 
 Salin `alat.sh` terkini (Modul 5 memerlukan fungsi `zap` yang mengehadkan memori dan menyimpan add-on dalam volume `zap-home`), muatkannya, tarik imej ZAP, dan sediakan add-on ZAP sekali (≈ 5 minit). Ini satu-satunya imej alat yang Modul 5 gunakan; imej `curlimages/curl` dalam makmal ditarik secara automatik.
 
@@ -118,13 +118,12 @@ python3 --version
 
 `source alat.sh` mesti mencetak baris `alat.sh dimuatkan: ...`, dan `python3 --version` mesti mencetak nombor versi (diperlukan oleh `ringkas-zap.py`). Arahan `zap zap.sh ...` memuat turun add-on ZAP ke dalam volume `zap-home` supaya imbasan baseline dan API tidak perlu memuat turunnya semula setiap kali (lihat [Persediaan 3](../00-persediaan/README.md#sediakan-add-on-zap-sekali-5-minit)). Ingat: `source alat.sh` perlu diulang dalam **setiap** terminal baharu, dari folder `~/devsecops-lab`.
 
-Tarik `zap-plan.yaml` dan `ringkas-zap.py` daripada repo lab instruktur (penerangan dan cara menangani ralat ada dalam [Makmal 5.1](#makmal-5-1-jalankan-app-pada-rangkaian-imbasan)), dan salin tampalan DAST untuk Makmal 5.6:
+Tarik fail modul ini (`zap-plan.yaml`, `ringkas-zap.py`, `aspnet-dast.patch` dan `laravel-dast.patch`) daripada repo lab instruktur. Penerangan dan cara menangani ralat ada dalam [Makmal 5.1](#makmal-5-1-jalankan-app-pada-rangkaian-imbasan):
 
 ```bash
 cd ~/devsecops-lab
 git pull --no-rebase --no-edit upstream main
-cp ~/um-devsecops/devsecops-tutorial/modul-5-dast/{aspnet-dast.patch,laravel-dast.patch} ~/devsecops-lab/
-ls zap-plan.yaml ringkas-zap.py
+ls zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch
 ```
 
 Gantikan `upstream` dengan `origin` jika `git remote -v` tidak menunjukkan `upstream`.
@@ -280,18 +279,18 @@ DAST hanya menyerang halaman yang ia **jumpa**. Spider mengikut pautan; halaman 
 
 **Tujuan.** ZAP berjalan dalam kontena dan mencapai app melalui nama. Kedua-duanya mesti berada dalam satu rangkaian Docker.
 
-**Dapatkan fail ZAP daripada repo lab.** `zap-plan.yaml` (pelan imbasan aktif) dan `ringkas-zap.py` (meringkaskan laporan ZAP) kini ada dalam repo lab instruktur. Tarik ke dalam `~/devsecops-lab` anda; tiada lagi salinan dari `~/um-devsecops`:
+**Dapatkan fail modul daripada repo lab.** `zap-plan.yaml` (pelan imbasan aktif), `ringkas-zap.py` (meringkaskan laporan ZAP), dan tampalan DAST `aspnet-dast.patch` (Trek A) dan `laravel-dast.patch` (Trek B) untuk Makmal 5.6 kini ada dalam repo lab instruktur. Tarik ke dalam `~/devsecops-lab` anda; tiada lagi salinan dari `~/um-devsecops`:
 
 ```bash
 cd ~/devsecops-lab
 git remote -v
 git pull --no-rebase --no-edit upstream main
-ls zap-plan.yaml ringkas-zap.py
+ls zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch
 ```
 
 - `upstream` ialah repo instruktur selepas Persediaan 4d. Jika `git remote -v` tidak menunjukkan `upstream` (anda tidak melakukan 4d), gantikan `upstream` dengan `origin`.
-- Tarikan ini **hanya menambah dua fail baharu**. Perubahan anda yang belum di-commit (contohnya pembaikan SAST Modul 2) kekal, dan commit anda sendiri (contohnya Modul 1) digabung dengan commit instruktur melalui satu *merge commit* automatik.
-- **`untracked working tree files would be overwritten by merge`**: anda pernah menyalin `zap-plan.yaml` atau `ringkas-zap.py` sendiri ke dalam folder ini. Alihkan salinan lama itu, kemudian ulang `git pull`: `mkdir -p ~/zap-lama && mv zap-plan.yaml ringkas-zap.py ~/zap-lama/`
+- Tarikan ini **hanya menambah fail baharu** (empat fail di atas); kod app tidak berubah. Perubahan anda yang belum di-commit (contohnya pembaikan SAST Modul 2) kekal, dan commit anda sendiri (contohnya Modul 1) digabung dengan commit instruktur melalui satu *merge commit* automatik.
+- **`untracked working tree files would be overwritten by merge`**: anda pernah menyalin salah satu fail ini sendiri ke dalam folder ini (ralat menyenaraikan namanya). Alihkan salinan lama itu, kemudian ulang `git pull`: `mkdir -p ~/zap-lama && mv zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch ~/zap-lama/ 2>/dev/null`
 - **`Author identity unknown`**: tetapkan identiti Git dahulu (Persediaan 4d, Langkah 1), kemudian ulang `git pull`.
 - Jangan jalankan `git pull` pada repo lab untuk tujuan lain melainkan tutorial memintanya.
 
@@ -523,7 +522,7 @@ Corak jelas: **vulnerability logik** (kebenaran, IDOR, cookie) hanya ditemui ole
 
 **Tujuan.** Menutup vulnerability DAST dan mengesahkan dengan imbasan.
 
-Simpan tampalan DAST (bahagian **Fail modul**) dalam folder repo. Tampalan ini **mengandaikan tampalan SAST Modul 2 sudah diterapkan** (ia bina di atasnya). Jika anda menulis pembaikan sendiri, baca tampalan sebagai rujukan dan salin idea.
+Tampalan DAST sudah ada dalam `~/devsecops-lab` (ditarik dalam Makmal 5.1: `aspnet-dast.patch` untuk Trek A, `laravel-dast.patch` untuk Trek B). Tampalan ini **mengandaikan tampalan SAST Modul 2 sudah diterapkan** (ia bina di atasnya). Jika anda menulis pembaikan sendiri, baca tampalan sebagai rujukan dan salin idea.
 
 <div class="trk trk-a" markdown="1">
 
