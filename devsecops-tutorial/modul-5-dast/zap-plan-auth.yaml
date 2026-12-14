@@ -1,0 +1,84 @@
+# Makmal 5.8A: imbasan berautentikasi. ZAP log masuk sebagai admin sebelum spider dan imbasan aktif.
+# Guna dari ~/devsecops-lab (selepas `source alat.sh`):
+#   cp zap-plan-auth.yaml zap-hasil/ && zap zap.sh -cmd -autorun /zap/wrk/zap-plan-auth.yaml
+# Akaun admin/admin123 ialah akaun palsu app lab (sama untuk Trek A dan Trek B).
+env:
+  contexts:
+    - name: kedai
+      urls:
+        - http://kedai:8080
+      includePaths:
+        - http://kedai:8080.*
+      authentication:
+        method: form                      # borang HTML biasa
+        parameters:
+          loginPageUrl: http://kedai:8080/login
+          loginRequestUrl: http://kedai:8080/login
+          loginRequestBody: username={%username%}&password={%password%}
+        verification:
+          method: poll                    # ZAP semak status log masuk dengan meminta pollUrl
+          pollUrl: http://kedai:8080/admin
+          pollFrequency: 60
+          pollUnits: requests             # semak setiap 60 permintaan
+          loggedInRegex: "Panel admin"    # teks ini hanya muncul bila log masuk sebagai admin
+          loggedOutRegex: "Akses ditolak"
+      sessionManagement:
+        method: cookie                    # sesi dibawa oleh cookie "session"
+      users:
+        - name: admin
+          credentials:
+            username: admin
+            password: admin123
+  parameters:
+    failOnError: false
+    progressToStdout: true
+jobs:
+  - type: spider
+    parameters:
+      context: kedai
+      user: admin                         # spider berjalan sebagai pengguna yang log masuk
+      maxDuration: 1
+    tests:
+      # Bukti bahawa log masuk berjaya. Tanpa ujian ini, imbasan "berautentikasi" yang gagal log masuk kelihatan sama.
+      - name: log masuk berjaya
+        type: stats
+        statistic: stats.auth.success
+        site: http://kedai:8080
+        operator: ">="
+        value: 1
+        onFail: warn
+      - name: tiada log masuk gagal
+        type: stats
+        statistic: stats.auth.failure
+        site: http://kedai:8080
+        operator: "=="
+        value: 0
+        onFail: warn
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 1
+  - type: activeScan
+    parameters:
+      context: kedai
+      user: admin
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: 4
+    policyDefinition:
+      defaultStrength: Medium
+      defaultThreshold: Medium
+      rules:
+        # Peraturan DOM XSS memerlukan pelayar tanpa kepala dan menggunakan memori yang banyak.
+        - id: 40026
+          name: Cross Site Scripting (DOM Based)
+          threshold: "Off"
+          strength: Default
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: auth.json
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: auth.html

@@ -1,0 +1,49 @@
+# Makmal 5.8B: tetapan imbasan aktif. Ubah nilai bertanda UBAH, jalankan semula, dan bandingkan hasil serta masa.
+# Guna dari ~/devsecops-lab (selepas `source alat.sh`):
+#   cp zap-plan-tetapan.yaml zap-hasil/ && zap zap.sh -cmd -autorun /zap/wrk/zap-plan-tetapan.yaml
+env:
+  contexts:
+    - name: kedai
+      urls:
+        - http://kedai:8080
+      includePaths:
+        - http://kedai:8080.*
+      # UBAH (langkah 3): buang tanda # pada dua baris di bawah untuk mengecualikan buku pelawat.
+      # Dalam app sebenar, kecualikan URL yang merosakkan atau memadam data, contohnya /logout dan /delete.
+      # excludePaths:
+      #   - http://kedai:8080/guestbook.*
+  parameters:
+    failOnError: false
+    progressToStdout: true
+jobs:
+  - type: spider
+    parameters:
+      context: kedai
+      maxDuration: 1
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 1
+  - type: activeScan
+    parameters:
+      context: kedai
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: 4            # had masa keseluruhan imbasan aktif
+      threadPerHost: 2                    # bilangan permintaan serentak ke app
+    policyDefinition:
+      defaultStrength: Low                # UBAH: Low, Medium, High atau Insane (bilangan muatan setiap peraturan)
+      defaultThreshold: Medium            # UBAH: Low (lebih banyak isyarat), Medium, High (lebih sedikit)
+      rules:
+        - id: 40026
+          name: Cross Site Scripting (DOM Based)
+          threshold: "Off"
+          strength: Default
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: tetapan.json
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: tetapan.html
