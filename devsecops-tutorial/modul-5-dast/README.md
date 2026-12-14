@@ -122,11 +122,11 @@ Tarik fail modul ini (`zap-plan.yaml`, `ringkas-zap.py`, `aspnet-dast.patch` dan
 
 ```bash
 cd ~/devsecops-lab
-git pull --no-rebase --no-edit upstream main
+git pull --no-rebase --no-edit github main
 ls zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch
 ```
 
-Gantikan `upstream` dengan `origin` jika `git remote -v` tidak menunjukkan `upstream`.
+Gantikan `github` dengan nama remote yang menunjuk ke `github.com/ryzam/um-devsecops-lab` jika `git remote -v` menunjukkan nama lain (contohnya `upstream` atau `origin`).
 
 ### Langkah 4: imej app dengan kod asal
 
@@ -158,7 +158,7 @@ Binaan pertama ≈ 2 minit kerana Composer memuat turun dependency.
 
 </div>
 
-> Jika anda pernah commit pembaikan SAST, `HEAD` sudah dibaiki dan imej ini tidak lagi vulnerable. Gantikan `HEAD` dengan `upstream/main` (remote instruktur yang dinamakan semula dalam Persediaan 4d; semak dengan `git remote -v`), yang menunjuk ke kod asal.
+> Jika anda pernah commit pembaikan SAST, `HEAD` sudah dibaiki dan imej ini tidak lagi vulnerable. Gantikan `HEAD` dengan `github/main` (remote instruktur yang dinamakan semula dalam Persediaan 4d; semak dengan `git remote -v` dan guna nama remote yang menunjuk ke `github.com/ryzam/um-devsecops-lab`), yang menunjuk ke kod asal.
 
 ### Langkah 5: pembaikan SAST Modul 2
 
@@ -201,7 +201,7 @@ Modul 6 memerlukan lebih banyak daripada Modul 5. Jika anda bermula semula di si
 - CA lab dipercayai dan `docker login harbor.lab.test` berjaya: [Persediaan 4b dan 4c](../00-persediaan/README.md#4b-percayai-ca-lab).
 - Imej `:selamat` anda ada di Harbor: [Makmal 4.3](../modul-4-container-iac/README.md#makmal-4-3-binaan-yang-lebih-selamat) dan [Makmal 4.4](../modul-4-container-iac/README.md#makmal-4-4-harbor).
 - Robot account `ci` dan rahsianya: [Makmal 4.6](../modul-4-container-iac/README.md#makmal-4-6-robot-account-untuk-ci).
-- Untuk GitLab CI: identiti Git dan remote `gitlab`: [Persediaan 4d](../00-persediaan/README.md#4d-hantar-repo-lab-ke-gitlab-anda).
+- Untuk GitLab CI: identiti Git, remote `origin` ke GitLab anda sendiri dan `github` ke repo instruktur: [Persediaan 4d](../00-persediaan/README.md#4d-hantar-repo-lab-ke-gitlab-anda).
 
 ---
 
@@ -286,11 +286,11 @@ DAST hanya menyerang halaman yang ia **jumpa**. Spider mengikut pautan; halaman 
 ```bash
 cd ~/devsecops-lab
 git remote -v
-git pull --no-rebase --no-edit upstream main
+git pull --no-rebase --no-edit github main
 ls zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch
 ```
 
-- `upstream` ialah repo instruktur selepas Persediaan 4d. Jika `git remote -v` tidak menunjukkan `upstream` (anda tidak melakukan 4d), gantikan `upstream` dengan `origin`.
+- `github` ialah repo instruktur selepas Persediaan 4d. Jika `git remote -v` menunjukkan `github.com/ryzam/um-devsecops-lab` dengan nama lain (`upstream` daripada versi lama tutorial, atau `origin` jika anda tidak melakukan 4d), guna nama itu sebagai ganti `github`.
 - Tarikan ini **hanya menambah fail baharu** (empat fail di atas); kod app tidak berubah. Perubahan anda yang belum di-commit (contohnya pembaikan SAST Modul 2) kekal, dan commit anda sendiri (contohnya Modul 1) digabung dengan commit instruktur melalui satu *merge commit* automatik.
 - **`untracked working tree files would be overwritten by merge`**: anda pernah menyalin salah satu fail ini sendiri ke dalam folder ini (ralat menyenaraikan namanya). Alihkan salinan lama itu, kemudian ulang `git pull`: `mkdir -p ~/zap-lama && mv zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch ~/zap-lama/ 2>/dev/null`
 - **`Author identity unknown`**: tetapkan identiti Git dahulu (Persediaan 4d, Langkah 1), kemudian ulang `git pull`.
@@ -642,11 +642,11 @@ Pendekatan yang praktikal: mulakan dengan beberapa peraturan penting sebagai FAI
 ```bash
 cd ~/devsecops-lab
 source alat.sh
-git pull --no-rebase --no-edit upstream main
+git pull --no-rebase --no-edit github main
 ls zap-plan-auth.yaml zap-plan-tetapan.yaml zap-plan-tapis.yaml
 ```
 
-Gantikan `upstream` dengan `origin` jika `git remote -v` tidak menunjukkan `upstream`. Jika `git pull` memberi `untracked working tree files would be overwritten`, ikut nota yang sama dalam Makmal 5.1. Kemudian jalankan app asal seperti Makmal 5.1 (blok trek anda, dengan imej `:latest`). Simpan hasil Makmal 5.3 anda (`zap-hasil/pelan.json`) sebagai bandingan.
+Gantikan `github` dengan nama remote yang menunjuk ke `github.com/ryzam/um-devsecops-lab` jika `git remote -v` menunjukkan nama lain (contohnya `upstream` atau `origin`). Jika `git pull` memberi `untracked working tree files would be overwritten`, ikut nota yang sama dalam Makmal 5.1. Kemudian jalankan app asal seperti Makmal 5.1 (blok trek anda, dengan imej `:latest`). Simpan hasil Makmal 5.3 anda (`zap-hasil/pelan.json`) sebagai bandingan.
 
 > Jalankan semula `docker rm -f kedai` dan `docker run ...` (Makmal 5.1) sebelum **setiap** imbasan dalam makmal ini. Imbasan aktif menulis ratusan entri ke buku pelawat, dan app yang sudah "kotor" menjadikan perbandingan tidak adil.
 

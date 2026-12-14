@@ -524,7 +524,7 @@ docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zapro
 <h3 id="persediaan-3b-owasp-threat-dragon-pilihan"><a class="hl" href="#persediaan-3b-owasp-threat-dragon-pilihan">3b. OWASP Threat Dragon (pilihan)</a></h3>
 <p>Untuk Makmal 0.1 bahagian B. Ia dipasang di <strong>Windows</strong>, bukan dalam WSL. Muat turun <code>Threat-Dragon-ng-Setup-2.6.2.exe</code> (≈ 154 MB) daripada <a href="https://github.com/OWASP/threat-dragon/releases" target="_blank" rel="noopener">halaman release</a>, jalankan pemasang, dan pastikan aplikasi boleh dibuka. Tiada log masuk atau Docker diperlukan. Jika gagal, abaikan: bahagian B ialah pilihan dan bahagian A (jadual) sudah mencukupi.</p>
 <h2 id="persediaan-4-akses-ke-harbor-dan-gitlab"><a class="hl" href="#persediaan-4-akses-ke-harbor-dan-gitlab">4. Akses ke Harbor dan GitLab</a></h2>
-<p>Harbor (registry) dan GitLab (repo dan pipeline untuk Modul 6) berjalan di server Linode yang sama. Ia tidak mempunyai domain sebenar, jadi kita guna nama <code>harbor.lab.test</code> dan <code>gitlab.lab.test</code> yang dipetakan dalam fail <code>hosts</code> anda, dan sijil yang ditandatangani oleh CA lab (satu CA untuk kedua-duanya).</p>
+<p>Harbor (registry) berjalan di server Linode instruktur. Ia tidak mempunyai domain sebenar, jadi kita guna nama <code>harbor.lab.test</code> yang dipetakan dalam fail <code>hosts</code> anda, dan sijil yang ditandatangani oleh CA lab.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -542,36 +542,50 @@ docker run --rm -v zap-home:/home/zap/.ZAP --entrypoint ls ghcr.io/zaproxy/zapro
 <td><code>https://harbor.lab.test</code> (port 443)</td>
 </tr>
 <tr>
-<td>GitLab</td>
-<td><code>https://gitlab.lab.test:8929</code></td>
-</tr>
-<tr>
 <td>Projek Harbor anda</td>
 <td><code>pesertaNN</code> (NN = nombor anda, 01 hingga 10)</td>
 </tr>
 <tr>
-<td>Pengguna Harbor dan GitLab</td>
+<td>Pengguna Harbor</td>
 <td><code>pesertaNN</code></td>
 </tr>
 <tr>
-<td>Kata laluan</td>
-<td>diberi oleh instruktur (<strong>sama</strong> untuk Harbor dan GitLab)</td>
+<td>Kata laluan Harbor</td>
+<td>diberi oleh instruktur</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>GitLab</strong> (repo dan pipeline untuk Makmal 2.8 dan Modul 6) ialah <strong>GitLab anda sendiri</strong>, yang dipasang pada server anda (atau GitLab organisasi anda). Instruktur tidak mencipta akaun atau projek GitLab untuk anda. Sediakan dua perkara ini sebelum Bahagian 4d:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Perkara</th>
+<th>Contoh</th>
+<th>Dipanggil dalam tutorial</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alamat GitLab anda, termasuk <code>https://</code> dan port jika bukan 443</td>
+<td><code>https://gitlab.contoh.my</code></td>
+<td><code>&lt;url-gitlab-anda&gt;</code></td>
 </tr>
 <tr>
-<td>Projek GitLab anda</td>
-<td><code>pesertaNN/devsecops-lab</code> (kosong, sedia untuk Modul 6)</td>
+<td>Nama pengguna GitLab anda (bukan <code>root</code>)</td>
+<td><code>ali</code></td>
+<td><code>&lt;pengguna&gt;</code></td>
 </tr>
 </tbody>
 </table></div>
 <blockquote>
-<p>Anda hanya menggunakan GitLab jika memilih <strong>GitLab CI</strong> pada Modul 6, tetapi sediakan akses sekarang supaya tidak terhenti pada Hari 4.</p>
+<p>Anda hanya menggunakan GitLab jika memilih <strong>GitLab CI</strong> (Makmal 2.8 dan Modul 6), tetapi sediakan akses sekarang supaya tidak terhenti kemudian.</p>
 </blockquote>
 <h3 id="persediaan-4a-fail-hosts-powershell-sebagai-administrator"><a class="hl" href="#persediaan-4a-fail-hosts-powershell-sebagai-administrator">4a. Fail hosts (PowerShell sebagai Administrator)</a></h3>
-<div class="code"><div class="code-bar"><span>powershell</span><button type="button" class="copy">Salin</button></div><pre><code class="language-powershell">Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value &quot;192.53.174.104 harbor.lab.test gitlab.lab.test&quot;
+<div class="code"><div class="code-bar"><span>powershell</span><button type="button" class="copy">Salin</button></div><pre><code class="language-powershell">Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value &quot;192.53.174.104 harbor.lab.test&quot;
 </code></pre></div>
-<p>Jika anda sudah menambah baris <code>harbor.lab.test</code> sebelum ini, buka fail <code>hosts</code> (Notepad sebagai Administrator) dan tambah <code>gitlab.lab.test</code> pada baris yang sama; jangan biarkan dua baris untuk IP yang sama.</p>
+<p>Jika anda sudah menambah baris <code>harbor.lab.test</code> sebelum ini, jangan tambah lagi; jangan biarkan dua baris untuk IP yang sama. Jika GitLab anda sendiri tiada nama DNS, tambah juga baris <code>&lt;IP-server-anda&gt; &lt;nama-gitlab-anda&gt;</code> dengan cara yang sama.</p>
 <p>Dalam terminal Ubuntu (WSL) juga, supaya <code>curl</code>, <code>git</code> dan <code>docker</code> di dalam WSL menemuinya:</p>
-<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">echo &quot;192.53.174.104 harbor.lab.test gitlab.lab.test&quot; | sudo tee -a /etc/hosts
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">echo &quot;192.53.174.104 harbor.lab.test&quot; | sudo tee -a /etc/hosts
 printf '[network]\ngenerateHosts = false\n' | sudo tee -a /etc/wsl.conf
 </code></pre></div>
 <p>Baris <code>generateHosts = false</code> menghalang WSL menulis semula <code>/etc/hosts</code> setiap kali ia dimulakan; ia berkuat kuasa selepas <code>wsl --shutdown</code> dari PowerShell. Untuk Linux/macOS biasa, hanya baris pertama diperlukan.</p>
@@ -601,15 +615,11 @@ curl -s -o /dev/null -w &quot;%{http_code}\n&quot; https://harbor.lab.test/api/v
 <p>Dalam terminal Ubuntu:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">curl -s https://harbor.lab.test/api/v2.0/health | head -c 200; echo
 docker login harbor.lab.test -u pesertaNN
-curl -s -o /dev/null -w &quot;GitLab: %{http_code}\n&quot; https://gitlab.lab.test:8929/users/sign_in
 </code></pre></div>
 <blockquote>
 <p>Jalankan semakan ini dan semua arahan <code>curl</code> dan <code>git</code> dalam tutorial di <strong>terminal Ubuntu (WSL)</strong>, bukan PowerShell. <code>curl.exe</code> dan Git for Windows (Schannel) memeriksa pembatalan sijil dan gagal dengan <code>CERT_TRUST_REVOCATION_STATUS_UNKNOWN</code> terhadap sijil CA lab, yang tidak mempunyai maklumat pembatalan. Pelayar tidak terkesan.</p>
 </blockquote>
-<p>Anda mesti melihat <code>"status":"healthy"</code>, <code>Login Succeeded</code> dan <code>GitLab: 200</code>. Kemudian buka <a href="https://gitlab.lab.test:8929" target="_blank" rel="noopener">https://gitlab.lab.test:8929</a> dalam pelayar dan log masuk sebagai <code>pesertaNN</code>; anda akan melihat projek <code>devsecops-lab</code>. Jika <code>GitLab</code> tidak menjawab 200 sedangkan Harbor berfungsi, port 8929 mungkin disekat oleh rangkaian anda: beritahu instruktur.</p>
-<blockquote>
-<p><strong>Log masuk GitLab memberi <code>422: The change you requested was rejected</code>?</strong> Itu ralat token CSRF: pelayar menghantar borang yang tidak sepadan dengan kuki sesinya, dan kata laluan anda tidak disemak lagi. Muat semula halaman log masuk dan log masuk dengan segera (jangan guna halaman yang sudah lama terbuka), cuba <strong>tetingkap InPrivate</strong>, atau padam kuki untuk <code>gitlab.lab.test</code>. Gunakan <strong>nama</strong> <code>https://gitlab.lab.test:8929</code> (bukan alamat IP) selepas CA lab dipercayai, dan jangan campur kedua-duanya dalam pelayar yang sama. Pelayar Firefox memerlukan CA diimport dalam stornya sendiri (lihat catatan Persediaan 4b).</p>
-</blockquote>
+<p>Anda mesti melihat <code>"status":"healthy"</code> dan <code>Login Succeeded</code>.</p>
 <p>Jika <code>docker login</code> memberi <code>x509: certificate signed by unknown authority</code>, tentukan dahulu bahagian mana yang tidak mempercayai CA:</p>
 <ul>
 <li><strong><code>curl ... /api/v2.0/health</code> dalam Ubuntu tidak memberi <code>200</code></strong> (ia memberi ralat sijil): Ubuntu belum mempercayai CA. Ulang langkah 3 dalam 4b.</li>
@@ -617,25 +627,32 @@ curl -s -o /dev/null -w &quot;GitLab: %{http_code}\n&quot; https://gitlab.lab.te
 <li>Cadangan terakhir: <strong>Docker Desktop → Settings → Docker Engine</strong>, tambah <code>"insecure-registries": ["harbor.lab.test"]</code>, kemudian <strong>Apply &amp; restart</strong>. Ini melangkau pengesahan sijil dan hanya wajar untuk makmal ini.</li>
 </ul>
 <h3 id="persediaan-4d-hantar-repo-lab-ke-gitlab-anda"><a class="hl" href="#persediaan-4d-hantar-repo-lab-ke-gitlab-anda">4d. Hantar repo lab ke GitLab anda</a></h3>
-<p>Repo lab yang anda klon dalam Bahagian 2 masih menunjuk ke GitHub instruktur (<code>origin</code>). Repo itu <strong>awam dan hanya boleh dibaca</strong>: <code>git push</code> ke sana gagal dengan <code>Invalid username or token. Password authentication is not supported for Git operations</code>, kerana anda tidak ada kebenaran menulis. Repo kerja anda ialah projek <code>pesertaNN/devsecops-lab</code> di GitLab Linode. Sambungkannya sekarang, sekali sahaja.</p>
+<p>Repo lab yang anda klon dalam Bahagian 2 masih menunjuk ke GitHub instruktur (<code>origin</code>). Repo itu <strong>awam dan hanya boleh dibaca</strong>: <code>git push</code> ke sana gagal dengan <code>Invalid username or token. Password authentication is not supported for Git operations</code>, kerana anda tidak ada kebenaran menulis. Repo kerja anda ialah projek <code>devsecops-lab</code> di <strong>GitLab anda sendiri</strong>. Sambungkannya sekarang, sekali sahaja.</p>
 <p><strong>Langkah 1: beritahu Git siapa anda.</strong> Tanpa ini, <code>git commit</code> gagal dengan <code>Author identity unknown</code> (nilai palsu pun boleh):</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git config --global user.name &quot;Nama Anda&quot;
 git config --global user.email &quot;anda@contoh.com&quot;
 </code></pre></div>
-<p><strong>Langkah 2: tukar remote.</strong> Gantikan <code>pesertaNN</code> dengan nama pengguna anda (contohnya <code>peserta03</code>):</p>
+<p><strong>Langkah 2: semak sambungan dan cipta projek kosong.</strong> Dalam terminal Ubuntu, tetapkan alamat GitLab anda (tanpa <code>/</code> di hujung) dan nama pengguna anda, kemudian uji:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">GL='&lt;url-gitlab-anda&gt;'      # contoh: GL=https://gitlab.contoh.my
+U='&lt;pengguna&gt;'              # contoh: U=ali
+curl -s -o /dev/null -w &quot;GitLab: %{http_code}\n&quot; &quot;$GL/users/sign_in&quot;
+</code></pre></div>
+<p>Arahan mesti mencetak <code>GitLab: 200</code>. Kemudian, dalam pelayar, log masuk ke GitLab anda dan klik <strong>+</strong> → <strong>New project</strong> → <strong>Create blank project</strong>: nama <code>devsecops-lab</code>, namespace <code>&lt;pengguna&gt;</code>, <strong>Private</strong>, dan <strong>nyahpilih</strong> <em>Initialize repository with a README</em> (projek mesti kosong).</p>
+<p><strong>Langkah 3: tukar remote.</strong> Namakan semula remote instruktur kepada <code>github</code>, kemudian jadikan GitLab anda <code>origin</code>:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/devsecops-lab
-git remote rename origin upstream
-git remote add gitlab https://gitlab.lab.test:8929/pesertaNN/devsecops-lab.git
+git remote rename origin github
+git remote add origin &quot;$GL/$U/devsecops-lab.git&quot;
 git remote -v
 </code></pre></div>
-<p><code>upstream</code> ialah repo instruktur (hanya untuk dibaca), dan <code>gitlab</code> ialah projek anda. <code>git remote -v</code> mesti menunjukkan kedua-duanya.</p>
-<p><strong>Langkah 3: tolak ke GitLab.</strong></p>
-<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git push -u gitlab main
+<p><code>github</code> ialah repo instruktur (hanya untuk dibaca; fail modul ditarik dengan <code>git pull github main</code>), dan <code>origin</code> ialah projek anda. <code>git remote -v</code> mesti menunjukkan kedua-duanya: <code>github</code> ke <code>https://github.com/ryzam/um-devsecops-lab.git</code> dan <code>origin</code> ke <code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code>.</p>
+<p><strong>Langkah 4: tolak ke GitLab.</strong></p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git push -u origin main
 </code></pre></div>
-<p>Git meminta <em>Username</em> (<code>pesertaNN</code>) dan <em>Password</em> (kata laluan GitLab anda, yang sama dengan Harbor). Anda tidak nampak apa-apa ditaip semasa memasukkan kata laluan, itu biasa. Hasilnya berakhir dengan <code>branch 'main' set up to track 'gitlab/main'</code>. Selepas ini <code>git push</code> biasa (tanpa nama remote) menolak ke GitLab.</p>
-<p>Buka <a href="https://gitlab.lab.test:8929/pesertaNN/devsecops-lab" target="_blank" rel="noopener">https://gitlab.lab.test:8929/pesertaNN/devsecops-lab</a> dalam pelayar: anda akan melihat <code>aspnet-app</code>, <code>laravel-app</code>, <code>k8s</code> dan <code>terraform</code>. Fail <code>alat.sh</code> yang anda salin tidak muncul kerana ia belum di-commit; itu tidak mengapa.</p>
+<p>Git meminta <em>Username</em> (nama pengguna GitLab anda) dan <em>Password</em> (kata laluan GitLab anda, atau personal access token dengan skop <code>write_repository</code> jika akaun anda ada 2FA). Anda tidak nampak apa-apa ditaip semasa memasukkan kata laluan, itu biasa. Hasilnya berakhir dengan <code>branch 'main' set up to track 'origin/main'</code>. Selepas ini <code>git push</code> biasa (tanpa nama remote) menolak ke GitLab anda.</p>
+<p>Buka <code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab</code> dalam pelayar: anda akan melihat <code>aspnet-app</code>, <code>laravel-app</code>, <code>k8s</code> dan <code>terraform</code>. Fail <code>alat.sh</code> yang anda salin tidak muncul kerana ia belum di-commit; itu tidak mengapa.</p>
+<p><strong>Langkah 5: runner.</strong> Makmal 2.8 dan Modul 6 memerlukan runner jenis Docker pada GitLab anda. Di projek: <strong>Settings → CI/CD → Runners</strong> mesti menunjukkan sekurang-kurangnya satu runner berstatus hijau (<em>online</em>). Jika tiada, pasang GitLab Runner pada server anda dan daftarkannya dengan executor <code>docker</code> (<a href="https://docs.gitlab.com/runner/install/" target="_blank" rel="noopener">https://docs.gitlab.com/runner/install/</a>). Untuk Modul 6, hos runner juga mesti boleh mencapai <code>harbor.lab.test</code> (lihat Modul 6, Langkah 6).</p>
 <blockquote>
-<p><strong>Ralat <code>SSL certificate problem</code>?</strong> CA lab belum dipercayai dalam Ubuntu: ulang 4b. <strong><code>Authentication failed</code> atau <code>HTTP Basic: Access denied</code>?</strong> Semak nama pengguna dan kata laluan. Jika masih gagal, log masuk di pelayar dahulu, kerana ia mungkin ralat 422 (lihat 4c). Pada kali pertama, jangan jalankan <code>git push</code> tanpa <code>-u gitlab main</code>: <code>main</code> masih mengikut <code>upstream</code> (GitHub instruktur), jadi ia akan memberi ralat <code>Invalid username or token</code> di atas.</p>
+<p><strong>Masalah?</strong> Semak dahulu dengan <code>git remote -v</code>: <code>origin</code> mesti GitLab anda dan <code>github</code> mesti GitHub instruktur. <strong><code>Invalid username or token</code></strong>: anda menolak ke GitHub instruktur; ulang Langkah 3. <strong><code>error: remote origin already exists</code></strong>: <code>origin</code> belum dinamakan semula; jalankan <code>git remote rename origin github</code> dahulu. <strong><code>SSL certificate problem</code></strong>: Ubuntu belum mempercayai CA GitLab anda; salin sijil CA itu ke <code>/usr/local/share/ca-certificates/</code> dan jalankan <code>sudo update-ca-certificates</code> (seperti 4b). <strong><code>Authentication failed</code> atau <code>HTTP Basic: Access denied</code></strong>: semak nama pengguna dan kata laluan, atau guna personal access token. Jadual masalah penuh ada dalam Modul 6, Langkah 0.</p>
 </blockquote>
 <h2 id="persediaan-5-pilih-trek"><a class="hl" href="#persediaan-5-pilih-trek">5. Pilih trek</a></h2>
 <p>Pilih <strong>Trek A</strong> atau <strong>Trek B</strong> di menu kiri. Anda boleh menukar bila-bila masa.</p>
@@ -647,8 +664,8 @@ git remote -v
 <li class="task"><label><input type="checkbox" data-k="persediaan-semak-4" data-m="persediaan"><span>Ketujuh-tujuh imej alat sudah ditarik, dan add-on ZAP disediakan dalam volume <code>zap-home</code></span></label></li>
 <li class="task"><label><input type="checkbox" data-k="persediaan-semak-5" data-m="persediaan"><span>(Pilihan) Threat Dragon dipasang di Windows</span></label></li>
 <li class="task"><label><input type="checkbox" data-k="persediaan-semak-6" data-m="persediaan"><span>Entri <code>hosts</code> ditambah dan CA lab dipercayai</span></label></li>
-<li class="task"><label><input type="checkbox" data-k="persediaan-semak-7" data-m="persediaan"><span><code>docker login harbor.lab.test</code> berjaya dan <code>https://gitlab.lab.test:8929</code> boleh dilog masuk</span></label></li>
-<li class="task"><label><input type="checkbox" data-k="persediaan-semak-8" data-m="persediaan"><span>Identiti Git ditetapkan; jika guna GitLab, <code>git push -u gitlab main</code> berjaya (kod anda kelihatan di GitLab)</span></label></li>
+<li class="task"><label><input type="checkbox" data-k="persediaan-semak-7" data-m="persediaan"><span><code>docker login harbor.lab.test</code> berjaya; jika guna GitLab, GitLab anda sendiri boleh dilog masuk</span></label></li>
+<li class="task"><label><input type="checkbox" data-k="persediaan-semak-8" data-m="persediaan"><span>Identiti Git ditetapkan; jika guna GitLab, <code>git push -u origin main</code> berjaya (kod anda kelihatan di GitLab anda) dan runner <em>online</em></span></label></li>
 <li class="task"><label><input type="checkbox" data-k="persediaan-semak-9" data-m="persediaan"><span>Trek dipilih di menu kiri</span></label></li>
 </ul><section class="files" id="persediaan-fail"><h2><a class="hl" href="#persediaan-fail">Fail modul</a></h2><p class="wnote">Semua fail dan skrip untuk modul ini. Klik untuk buka, kemudian salin.</p>
 <details class="file" id="f-00-persediaan-alat-sh"><summary><span class="fname">alat.sh</span><span class="fsize">2.5 KB</span></summary><div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash"># alat.sh: fungsi shell yang menjalankan alat keselamatan melalui Docker.
@@ -4147,7 +4164,7 @@ $output = shell_exec('ping -c 1 ' . escapeshellarg($host) . ' 2&gt;&amp;1');
 <p>Makmal ini menggunakan GitLab CI. Jika anda memilih GitHub Actions, langkau ke <a href="#m6">Modul 6</a>, yang menunjukkan job SAST yang sama dalam workflow GitHub.</p>
 </div>
 <div class="ci ci-gl">
-<p>Setakat ini anda menjalankan Semgrep sendiri di laptop. Di sini kita menjalankan arahan yang <strong>sama</strong> (dengan <code>--severity ERROR --error</code> daripada Makmal 2.7) di server, supaya tiada commit boleh melepasinya tanpa disemak. Prasyarat: repo anda sudah dihantar ke GitLab (Persediaan 4d), dan perubahan Makmal 2.5 dan 2.7 sudah disimpan dalam folder repo.</p>
+<p>Setakat ini anda menjalankan Semgrep sendiri di laptop. Di sini kita menjalankan arahan yang <strong>sama</strong> (dengan <code>--severity ERROR --error</code> daripada Makmal 2.7) di server, supaya tiada commit boleh melepasinya tanpa disemak. Prasyarat: repo anda sudah dihantar ke <strong>GitLab anda sendiri</strong> (Persediaan 4d: <code>git remote -v</code> menunjukkan <code>origin</code> ke GitLab anda), GitLab itu ada runner jenis Docker yang <em>online</em> (Persediaan 4d, Langkah 5), dan perubahan Makmal 2.5 dan 2.7 sudah disimpan dalam folder repo.</p>
 <p><strong>Langkah 1: cipta fail pipeline.</strong> Dari akar repo:</p>
 <div class="trk trk-a">
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cat &gt; .gitlab-ci.yml &lt;&lt;'EOF'
@@ -4190,10 +4207,11 @@ EOF
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git status --short
 git add -A
 git commit -m &quot;Tambah SAST dalam GitLab CI&quot;
-git push gitlab main
+git remote -v
+git push origin main
 </code></pre></div>
-<p><code>git status --short</code> hanya patut menunjukkan fail kod, tampalan dan <code>.gitlab-ci.yml</code>. Jika ada fail rahsia (contohnya <code>rahsia-ujian.txt</code>, <code>.env</code> atau <code>cosign.key</code>), jangan <code>git add</code> fail itu: lihat bahagian <code>.gitignore</code> dalam Modul 1.</p>
-<p><strong>Langkah 3: lihat pipeline.</strong> Buka <code>https://gitlab.lab.test:8929/pesertaNN/devsecops-lab/-/pipelines</code>, klik pipeline paling atas, kemudian job <code>sast</code> untuk melihat log. Status <code>pending</code> bermakna job menunggu giliran: runner dikongsi dan hanya menjalankan tiga job serentak, jadi dengan ramai peserta ia boleh mengambil masa beberapa minit. <strong>Tunggu, jangan tolak berulang kali.</strong> Pipeline pertama juga lebih lambat kerana runner memuat turun imej Semgrep.</p>
+<p><code>git status --short</code> hanya patut menunjukkan fail kod, tampalan dan <code>.gitlab-ci.yml</code>. <code>git remote -v</code> mesti menunjukkan <code>origin</code> ke GitLab anda; jika <code>origin</code> masih <code>github.com/ryzam/...</code>, ulang Persediaan 4d Langkah 3 (menolak ke GitHub instruktur memberi <code>Invalid username or token</code>). Jika ada fail rahsia (contohnya <code>rahsia-ujian.txt</code>, <code>.env</code> atau <code>cosign.key</code>), jangan <code>git add</code> fail itu: lihat bahagian <code>.gitignore</code> dalam Modul 1.</p>
+<p><strong>Langkah 3: lihat pipeline.</strong> Buka <code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab/-/pipelines</code>, klik pipeline paling atas, kemudian job <code>sast</code> untuk melihat log. Status <code>pending</code> bermakna job menunggu runner: jika ia kekal <code>pending</code> lebih daripada beberapa minit, semak <strong>Settings → CI/CD → Runners</strong> (mesti ada runner <em>online</em>, dan runner itu dibenarkan menjalankan job tanpa tag atau projek ini). <strong>Tunggu, jangan tolak berulang kali.</strong> Pipeline pertama juga lebih lambat kerana runner memuat turun imej Semgrep.</p>
 <div class="trk trk-a">
 <p>Pipeline mesti <strong>gagal</strong> (<code>failed</code>). Log berakhir dengan <code>ERROR: Job failed: exit code 1</code>, dan di atasnya anda melihat satu temuan <strong>Blocking</strong>: <code>gitlab.security_code_scan.SCS0001-1</code> pada <code>Process.Start</code> dalam <code>Program.cs</code>. Kod itu sudah selamat (tiada shell, hujah dihantar sebagai senarai, hos disahkan), tetapi peraturan menanda <strong>penggunaan</strong> <code>Process.Start</code>. Jika anda belum menerima <code>SCS0002</code> dalam Makmal 2.7, anda akan melihat dua temuan.</p>
 <p><strong>Langkah 4: triaj dalam CI.</strong> Ini ialah temuan yang diterima dengan alasan. Letakkan komen di baris sebelum kod yang ditanda dalam <code>aspnet-app/Program.cs</code>:</p>
@@ -4202,7 +4220,7 @@ using var p = Process.Start(psi)!;
 </code></pre></div>
 <p>Kemudian:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git commit -am &quot;Terima SCS0001 dengan alasan&quot;
-git push gitlab main
+git push origin main
 </code></pre></div>
 <p>Pipeline kali ini mesti <strong>lulus</strong> (<code>passed</code>, tanda hijau).</p>
 </div>
@@ -6005,10 +6023,10 @@ python3 --version
 <p><code>source alat.sh</code> mesti mencetak baris <code>alat.sh dimuatkan: ...</code>, dan <code>python3 --version</code> mesti mencetak nombor versi (diperlukan oleh <code>ringkas-zap.py</code>). Arahan <code>zap zap.sh ...</code> memuat turun add-on ZAP ke dalam volume <code>zap-home</code> supaya imbasan baseline dan API tidak perlu memuat turunnya semula setiap kali (lihat <a href="#persediaan-sediakan-add-on-zap-sekali-5-minit">Persediaan 3</a>). Ingat: <code>source alat.sh</code> perlu diulang dalam <strong>setiap</strong> terminal baharu, dari folder <code>~/devsecops-lab</code>.</p>
 <p>Tarik fail modul ini (<code>zap-plan.yaml</code>, <code>ringkas-zap.py</code>, <code>aspnet-dast.patch</code> dan <code>laravel-dast.patch</code>) daripada repo lab instruktur. Penerangan dan cara menangani ralat ada dalam <a href="#m5-makmal-5-1-jalankan-app-pada-rangkaian-imbasan">Makmal 5.1</a>:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/devsecops-lab
-git pull --no-rebase --no-edit upstream main
+git pull --no-rebase --no-edit github main
 ls zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch
 </code></pre></div>
-<p>Gantikan <code>upstream</code> dengan <code>origin</code> jika <code>git remote -v</code> tidak menunjukkan <code>upstream</code>.</p>
+<p>Gantikan <code>github</code> dengan nama remote yang menunjuk ke <code>github.com/ryzam/um-devsecops-lab</code> jika <code>git remote -v</code> menunjukkan nama lain (contohnya <code>upstream</code> atau <code>origin</code>).</p>
 <h3 id="m5-langkah-4-imej-app-dengan-kod-asal"><a class="hl" href="#m5-langkah-4-imej-app-dengan-kod-asal">Langkah 4: imej app dengan kod asal</a></h3>
 <p>Makmal 5.1 hingga 5.5 mengimbas imej <code>:latest</code> daripada Makmal 0.2, yang mengandungi kod <strong>asal yang vulnerable</strong>. Jika imej itu hilang, bina semula. Kita bina daripada <code>git archive HEAD</code>, iaitu kod yang <strong>sudah di-commit</strong> sahaja: pembaikan SAST Makmal 2.5 tidak pernah di-commit, jadi imej ini tetap vulnerable walaupun folder kerja anda sudah dibaiki.</p>
 <div class="trk trk-a">
@@ -6028,7 +6046,7 @@ docker buildx build --provenance=false --sbom=false --load -t laravel-app:latest
 <p>Binaan pertama ≈ 2 minit kerana Composer memuat turun dependency.</p>
 </div>
 <blockquote>
-<p>Jika anda pernah commit pembaikan SAST, <code>HEAD</code> sudah dibaiki dan imej ini tidak lagi vulnerable. Gantikan <code>HEAD</code> dengan <code>upstream/main</code> (remote instruktur yang dinamakan semula dalam Persediaan 4d; semak dengan <code>git remote -v</code>), yang menunjuk ke kod asal.</p>
+<p>Jika anda pernah commit pembaikan SAST, <code>HEAD</code> sudah dibaiki dan imej ini tidak lagi vulnerable. Gantikan <code>HEAD</code> dengan <code>github/main</code> (remote instruktur yang dinamakan semula dalam Persediaan 4d; semak dengan <code>git remote -v</code> dan guna nama remote yang menunjuk ke <code>github.com/ryzam/um-devsecops-lab</code>), yang menunjuk ke kod asal.</p>
 </blockquote>
 <h3 id="m5-langkah-5-pembaikan-sast-modul-2"><a class="hl" href="#m5-langkah-5-pembaikan-sast-modul-2">Langkah 5: pembaikan SAST Modul 2</a></h3>
 <p>Tampalan DAST dalam Makmal 5.6 <strong>mengandaikan pembaikan SAST Makmal 2.5 sudah diterapkan</strong>. Pada Trek A, tanpanya <code>git apply --check aspnet-dast.patch</code> gagal dengan <code>patch does not apply</code>. Pada Trek B tampalan DAST masih boleh diterapkan, tetapi jawapan jangkaan Makmal 5.6 mengandaikan SQL injection dan command injection sudah dibaiki. Lakukan langkah ini hanya jika Semakan pantas memberi <code>TIADA</code> untuk tampalan SAST. Sama seperti Makmal 2.5, gantikan fail dengan fail ganti:</p>
@@ -6057,7 +6075,7 @@ git diff --stat
 <li>CA lab dipercayai dan <code>docker login harbor.lab.test</code> berjaya: <a href="#persediaan-4b-percayai-ca-lab">Persediaan 4b dan 4c</a>.</li>
 <li>Imej <code>:selamat</code> anda ada di Harbor: <a href="#m4-makmal-4-3-binaan-yang-lebih-selamat">Makmal 4.3</a> dan <a href="#m4-makmal-4-4-harbor">Makmal 4.4</a>.</li>
 <li>Robot account <code>ci</code> dan rahsianya: <a href="#m4-makmal-4-6-robot-account-untuk-ci">Makmal 4.6</a>.</li>
-<li>Untuk GitLab CI: identiti Git dan remote <code>gitlab</code>: <a href="#persediaan-4d-hantar-repo-lab-ke-gitlab-anda">Persediaan 4d</a>.</li>
+<li>Untuk GitLab CI: identiti Git, remote <code>origin</code> ke GitLab anda sendiri dan <code>github</code> ke repo instruktur: <a href="#persediaan-4d-hantar-repo-lab-ke-gitlab-anda">Persediaan 4d</a>.</li>
 </ul>
 <hr />
 <h2 id="m5-jadual"><a class="hl" href="#m5-jadual">Jadual</a></h2>
@@ -6234,11 +6252,11 @@ git diff --stat
 <p><strong>Dapatkan fail modul daripada repo lab.</strong> <code>zap-plan.yaml</code> (pelan imbasan aktif), <code>ringkas-zap.py</code> (meringkaskan laporan ZAP), dan tampalan DAST <code>aspnet-dast.patch</code> (Trek A) dan <code>laravel-dast.patch</code> (Trek B) untuk Makmal 5.6 kini ada dalam repo lab instruktur. Tarik ke dalam <code>~/devsecops-lab</code> anda; tiada lagi salinan dari <code>~/um-devsecops</code>:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/devsecops-lab
 git remote -v
-git pull --no-rebase --no-edit upstream main
+git pull --no-rebase --no-edit github main
 ls zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch
 </code></pre></div>
 <ul>
-<li><code>upstream</code> ialah repo instruktur selepas Persediaan 4d. Jika <code>git remote -v</code> tidak menunjukkan <code>upstream</code> (anda tidak melakukan 4d), gantikan <code>upstream</code> dengan <code>origin</code>.</li>
+<li><code>github</code> ialah repo instruktur selepas Persediaan 4d. Jika <code>git remote -v</code> menunjukkan <code>github.com/ryzam/um-devsecops-lab</code> dengan nama lain (<code>upstream</code> daripada versi lama tutorial, atau <code>origin</code> jika anda tidak melakukan 4d), guna nama itu sebagai ganti <code>github</code>.</li>
 <li>Tarikan ini <strong>hanya menambah fail baharu</strong> (empat fail di atas); kod app tidak berubah. Perubahan anda yang belum di-commit (contohnya pembaikan SAST Modul 2) kekal, dan commit anda sendiri (contohnya Modul 1) digabung dengan commit instruktur melalui satu <em>merge commit</em> automatik.</li>
 <li><strong><code>untracked working tree files would be overwritten by merge</code></strong>: anda pernah menyalin salah satu fail ini sendiri ke dalam folder ini (ralat menyenaraikan namanya). Alihkan salinan lama itu, kemudian ulang <code>git pull</code>: <code>mkdir -p ~/zap-lama &amp;&amp; mv zap-plan.yaml ringkas-zap.py aspnet-dast.patch laravel-dast.patch ~/zap-lama/ 2&gt;/dev/null</code></li>
 <li><strong><code>Author identity unknown</code></strong>: tetapkan identiti Git dahulu (Persediaan 4d, Langkah 1), kemudian ulang <code>git pull</code>.</li>
@@ -6597,10 +6615,10 @@ zap zap-baseline.py -t http://kedai:8080 -c zap-baseline.conf -m 1 -z -silent &g
 <p><strong>Persediaan.</strong> Tarik fail pelan baharu (<code>zap-plan-auth.yaml</code>, <code>zap-plan-tetapan.yaml</code>, <code>zap-plan-tapis.yaml</code> dan <code>ringkas-zap.py</code> yang dikemas kini) dan jalankan app asal pada rangkaian <code>dast</code>:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/devsecops-lab
 source alat.sh
-git pull --no-rebase --no-edit upstream main
+git pull --no-rebase --no-edit github main
 ls zap-plan-auth.yaml zap-plan-tetapan.yaml zap-plan-tapis.yaml
 </code></pre></div>
-<p>Gantikan <code>upstream</code> dengan <code>origin</code> jika <code>git remote -v</code> tidak menunjukkan <code>upstream</code>. Jika <code>git pull</code> memberi <code>untracked working tree files would be overwritten</code>, ikut nota yang sama dalam Makmal 5.1. Kemudian jalankan app asal seperti Makmal 5.1 (blok trek anda, dengan imej <code>:latest</code>). Simpan hasil Makmal 5.3 anda (<code>zap-hasil/pelan.json</code>) sebagai bandingan.</p>
+<p>Gantikan <code>github</code> dengan nama remote yang menunjuk ke <code>github.com/ryzam/um-devsecops-lab</code> jika <code>git remote -v</code> menunjukkan nama lain (contohnya <code>upstream</code> atau <code>origin</code>). Jika <code>git pull</code> memberi <code>untracked working tree files would be overwritten</code>, ikut nota yang sama dalam Makmal 5.1. Kemudian jalankan app asal seperti Makmal 5.1 (blok trek anda, dengan imej <code>:latest</code>). Simpan hasil Makmal 5.3 anda (<code>zap-hasil/pelan.json</code>) sebagai bandingan.</p>
 <blockquote>
 <p>Jalankan semula <code>docker rm -f kedai</code> dan <code>docker run ...</code> (Makmal 5.1) sebelum <strong>setiap</strong> imbasan dalam makmal ini. Imbasan aktif menulis ratusan entri ke buku pelawat, dan app yang sudah "kotor" menjadikan perbandingan tidak adil.</p>
 </blockquote>
@@ -7564,7 +7582,7 @@ source alat.sh
 </code></pre></div>
 <h3 id="m6-6-1-langkah-0-gitlab-ci-sahaja-sediakan-projek-gitlab-dan-uji-push"><a class="hl" href="#m6-6-1-langkah-0-gitlab-ci-sahaja-sediakan-projek-gitlab-dan-uji-push">6.1 Langkah 0 (GitLab CI sahaja): sediakan projek GitLab dan uji push</a></h3>
 <div class="ci ci-gl">
-<p>Buat langkah ini <strong>dahulu</strong>, sebelum menyentuh fail pipeline: ia membuktikan laptop anda boleh menolak kod ke GitLab anda. Jika projek anda di GitLab sudah berisi fail daripada push sebelum ini, langkau ke Langkah 1.</p>
+<p>Buat langkah ini <strong>dahulu</strong>, sebelum menyentuh fail pipeline: ia membuktikan laptop anda boleh menolak kod ke GitLab anda. Jika anda sudah melakukan Persediaan 4d (projek GitLab anda sudah berisi fail dan <code>git remote -v</code> menunjukkan <code>origin</code> ke GitLab anda dan <code>github</code> ke GitHub instruktur), langkau ke Langkah 1.</p>
 <p><strong>GitLab siapa?</strong> Anda menggunakan <strong>GitLab anda sendiri</strong>, yang dipasang pada server anda (atau GitLab organisasi anda). Instruktur tidak mencipta akaun atau projek untuk anda. Dalam langkah di bawah, gantikan dua pemegang tempat ini dengan nilai anda:</p>
 <div class="tbl"><table>
 <thead>
@@ -7614,8 +7632,13 @@ source alat.sh
 </tr>
 <tr>
 <td>Git</td>
-<td>remote</td>
-<td><code>gitlab</code> → <code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code></td>
+<td>remote <code>origin</code> (repo kerja anda, baca dan tulis)</td>
+<td><code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code></td>
+</tr>
+<tr>
+<td>Git</td>
+<td>remote <code>github</code> (repo instruktur, baca sahaja)</td>
+<td><code>https://github.com/ryzam/um-devsecops-lab.git</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -7636,17 +7659,30 @@ curl -s -o /dev/null -w &quot;GitLab: %{http_code}\n&quot; &quot;$GL/users/sign_
 <blockquote>
 <p>Jika anda sudah pernah mencipta projek <code>devsecops-lab</code> di GitLab anda, jangan cipta yang kedua: buka sahaja projek itu dan pastikan ia kosong (atau langkau ke Langkah 1 jika ia sudah berisi repo lab anda).</p>
 </blockquote>
-<p><strong>Langkah 0c: sambungkan <code>~/devsecops-lab</code> kepada projek itu.</strong> Gantikan <code>&lt;pengguna&gt;</code> dengan nama pengguna GitLab anda (<code>GL</code> sudah ditetapkan dalam Langkah 0a):</p>
+<p><strong>Langkah 0c: sambungkan <code>~/devsecops-lab</code> kepada projek itu.</strong> Selepas klon, <code>origin</code> menunjuk ke GitHub instruktur. Namakan semula ia <code>github</code> (untuk <code>git pull</code> fail modul nanti), kemudian jadikan GitLab anda <code>origin</code>. Gantikan <code>&lt;pengguna&gt;</code> dengan nama pengguna GitLab anda (<code>GL</code> sudah ditetapkan dalam Langkah 0a):</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/devsecops-lab
 U='&lt;pengguna&gt;'              # contoh: U=ali
 git remote -v
-git remote | grep -qx upstream || git remote rename origin upstream
-git remote | grep -qx gitlab &amp;&amp; git remote set-url gitlab &quot;$GL/$U/devsecops-lab.git&quot; \
-  || git remote add gitlab &quot;$GL/$U/devsecops-lab.git&quot;
+git remote rename origin github
+git remote add origin &quot;$GL/$U/devsecops-lab.git&quot;
 git remote -v
 </code></pre></div>
-<p><strong>Kenapa.</strong> <code>upstream</code> ialah repo instruktur di GitHub (baca sahaja; anda menarik fail modul daripadanya). <code>gitlab</code> ialah projek anda (baca dan tulis). Arahan di atas selamat diulang: ia tidak mencipta remote berganda, dan membetulkan alamat <code>gitlab</code> jika salah.</p>
-<p><strong>Sahkan.</strong> <code>git remote -v</code> akhir menunjukkan <code>gitlab</code> ke <code>&lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code> (sama seperti alamat projek dalam pelayar, ditambah <code>.git</code>), dan <code>upstream</code> ke GitHub instruktur.</p>
+<p><strong>Kenapa.</strong> <code>github</code> ialah repo instruktur di GitHub (baca sahaja; anda menarik fail modul daripadanya dengan <code>git pull github main</code>). <code>origin</code> ialah projek anda di GitLab (baca dan tulis), jadi <code>git push</code> biasa pergi ke sana.</p>
+<p><strong>Sahkan.</strong> <code>git remote -v</code> akhir menunjukkan <strong>dua</strong> remote, masing-masing dengan baris <code>(fetch)</code> dan <code>(push)</code>:</p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy">Salin</button></div><pre><code class="nohighlight">github  https://github.com/ryzam/um-devsecops-lab.git (fetch)
+github  https://github.com/ryzam/um-devsecops-lab.git (push)
+origin  &lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git (fetch)
+origin  &lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git (push)
+</code></pre></div>
+<p>URL <code>origin</code> mesti sama seperti alamat projek dalam pelayar, ditambah <code>.git</code>.</p>
+<p><strong><code>git remote -v</code> sebelum ini sudah menunjukkan nama lain?</strong> Jika anda mengikut versi lama tutorial, repo anda mungkin ada <code>upstream</code> (GitHub instruktur) dan <code>gitlab</code> (GitLab lab lama). Selaraskan dengan nama baharu, kemudian semak semula dengan <code>git remote -v</code>:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git remote rename upstream github        # jika ada upstream
+git remote remove gitlab                 # GitLab lab lama, tidak digunakan lagi
+git remote get-url origin &amp;&amp; git remote set-url origin &quot;$GL/$U/devsecops-lab.git&quot; \
+  || git remote add origin &quot;$GL/$U/devsecops-lab.git&quot;
+git remote -v
+</code></pre></div>
+<p>Jika <code>git remote rename origin github</code> memberi <code>error: remote github already exists</code>, langkah ini sudah dibuat: jalankan <code>git remote set-url origin "$GL/$U/devsecops-lab.git"</code> sahaja.</p>
 <p><strong>Langkah 0d: pengesahan Git ke GitLab.</strong> Git meminta <em>Username</em> dan <em>Password</em> semasa push. Gunakan nama pengguna GitLab anda dan <strong>kata laluan GitLab</strong> anda. Jika akaun anda menggunakan pengesahan dua faktor (2FA), atau kata laluan ditolak walaupun betul di pelayar, guna <strong>personal access token</strong> sebagai ganti kata laluan:</p>
 <ol>
 <li>Di GitLab: avatar anda → <strong>Edit profile</strong> → <strong>Access tokens</strong> (dalam versi baharu: <em>Personal access tokens</em>) → <strong>Add new token</strong>.</li>
@@ -7657,11 +7693,11 @@ git remote -v
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git config --global credential.helper 'cache --timeout=14400'
 </code></pre></div>
 <p><strong>Langkah 0e: tolak dan sahkan.</strong></p>
-<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git push -u gitlab main
-git ls-remote gitlab main
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git push -u origin main
+git ls-remote origin main
 git rev-parse main
 </code></pre></div>
-<p><strong>Sahkan.</strong> <code>git push</code> berakhir dengan <code>branch 'main' set up to track 'gitlab/main'</code>. Dua hash daripada <code>git ls-remote</code> dan <code>git rev-parse</code> mesti <strong>sama</strong>: GitLab kini memegang commit yang sama dengan laptop anda. Muat semula halaman projek dalam pelayar: anda akan melihat <code>aspnet-app</code>, <code>laravel-app</code>, <code>k8s</code> dan <code>terraform</code>. Jika <code>.gitlab-ci.yml</code> dari Makmal 2.8 sudah di-commit dan GitLab anda ada runner, pipeline juga mula berjalan (<strong>Build → Pipelines</strong>); itu dijangka.</p>
+<p><strong>Sahkan.</strong> <code>git push</code> berakhir dengan <code>branch 'main' set up to track 'origin/main'</code>. Dua hash daripada <code>git ls-remote</code> dan <code>git rev-parse</code> mesti <strong>sama</strong>: GitLab kini memegang commit yang sama dengan laptop anda. Selepas ini <code>git push</code> biasa (tanpa nama remote) menolak ke GitLab anda. Muat semula halaman projek dalam pelayar: anda akan melihat <code>aspnet-app</code>, <code>laravel-app</code>, <code>k8s</code> dan <code>terraform</code>. Jika <code>.gitlab-ci.yml</code> dari Makmal 2.8 sudah di-commit dan GitLab anda ada runner, pipeline juga mula berjalan (<strong>Build → Pipelines</strong>); itu dijangka.</p>
 <p><strong>Masalah lazim</strong></p>
 <div class="tbl"><table>
 <thead>
@@ -7690,7 +7726,7 @@ git rev-parse main
 <tr>
 <td><code>SSL routines::wrong version number</code> atau <code>Empty reply from server</code></td>
 <td>Skema atau port salah: contohnya <code>https://</code> pada port HTTP, atau port tertinggal</td>
-<td>Guna alamat <strong>tepat</strong> seperti dalam pelayar: <code>git remote set-url gitlab &lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code></td>
+<td>Guna alamat <strong>tepat</strong> seperti dalam pelayar: <code>git remote set-url origin &lt;url-gitlab-anda&gt;/&lt;pengguna&gt;/devsecops-lab.git</code></td>
 </tr>
 <tr>
 <td><code>HTTP Basic: Access denied</code> atau <code>Authentication failed</code></td>
@@ -7705,7 +7741,7 @@ git rev-parse main
 <tr>
 <td><code>! [rejected] main -&gt; main (fetch first)</code></td>
 <td>Projek dicipta dengan README, jadi GitLab sudah ada commit yang tiada pada laptop</td>
-<td>Paling mudah: padam projek (<strong>Settings → General → Advanced → Delete project</strong>) dan cipta semula tanpa README. Atau gabungkan: <code>git pull --no-rebase --allow-unrelated-histories gitlab main</code>, kemudian push semula</td>
+<td>Paling mudah: padam projek (<strong>Settings → General → Advanced → Delete project</strong>) dan cipta semula tanpa README. Atau gabungkan: <code>git pull --no-rebase --allow-unrelated-histories origin main</code>, kemudian push semula</td>
 </tr>
 <tr>
 <td><code>You are not allowed to push code to protected branches</code></td>
@@ -7713,19 +7749,34 @@ git rev-parse main
 <td>Pemilik projek boleh push. Untuk push pertama, semak <strong>Settings → Repository → Protected branches</strong></td>
 </tr>
 <tr>
-<td><code>git push</code> ke <code>upstream</code>: <code>Invalid username or token</code></td>
-<td>Anda menolak ke GitHub instruktur, bukan GitLab</td>
-<td>Sentiasa <code>git push -u gitlab main</code> pada kali pertama</td>
+<td><code>Invalid username or token. Password authentication is not supported</code></td>
+<td>Anda menolak ke GitHub instruktur (<code>origin</code> masih menunjuk ke <code>github.com/ryzam/...</code>), bukan GitLab</td>
+<td>Jalankan <code>git remote -v</code>. Jika <code>origin</code> ialah GitHub instruktur, ulang Langkah 0c</td>
+</tr>
+<tr>
+<td><code>error: remote origin already exists</code></td>
+<td><code>origin</code> belum dinamakan semula, atau sudah ditetapkan sebelum ini</td>
+<td>Jalankan <code>git remote -v</code>. Jika <code>origin</code> ialah GitHub instruktur: <code>git remote rename origin github</code> dahulu. Jika <code>origin</code> sudah GitLab anda tetapi URL salah: <code>git remote set-url origin "$GL/$U/devsecops-lab.git"</code></td>
+</tr>
+<tr>
+<td><code>fatal: 'gitlab' does not appear to be a git repository</code></td>
+<td>Arahan lama menggunakan remote <code>gitlab</code>, yang kini dinamakan <code>origin</code></td>
+<td>Guna <code>git push origin main</code> (atau <code>git push</code> sahaja)</td>
+</tr>
+<tr>
+<td>Tidak pasti remote mana menunjuk ke mana</td>
+<td></td>
+<td><code>git remote -v</code>: <code>origin</code> mesti GitLab anda, <code>github</code> mesti <code>github.com/ryzam/um-devsecops-lab</code></td>
 </tr>
 </tbody>
 </table></div>
 </div>
 <h3 id="m6-6-1-langkah-1-tarik-fail-modul-daripada-repo-instruktur"><a class="hl" href="#m6-6-1-langkah-1-tarik-fail-modul-daripada-repo-instruktur">6.1 Langkah 1: tarik fail modul daripada repo instruktur</a></h3>
 <p><strong>Apa.</strong> Tiga fail Modul 6 ada dalam repo lab instruktur: <code>keselamatan.yml</code> (pipeline GitHub Actions), <code>gitlab-ci.yml</code> (pipeline GitLab CI) dan <code>laravel-hash.patch</code> (tampalan bcrypt Trek B, Makmal 6.3). Tarik ke dalam repo anda; tiada salinan dari <code>~/um-devsecops</code>.</p>
-<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">R=$(git remote | grep -qx upstream &amp;&amp; echo upstream || echo origin)
-echo &quot;repo instruktur: $R&quot;
-git pull --no-rebase --no-edit $R main
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git remote -v
+git pull --no-rebase --no-edit github main
 </code></pre></div>
+<p><code>github</code> ialah remote repo instruktur (Langkah 0c atau Persediaan 4d). Jika <code>git remote -v</code> menunjukkan <code>github.com/ryzam/um-devsecops-lab</code> dengan nama lain (contohnya <code>upstream</code>, atau <code>origin</code> jika anda belum menukar remote), guna nama itu sebagai ganti <code>github</code>.</p>
 <p><strong>Kenapa.</strong> Fail yang anda salin dengan tangan dari pelayar mudah rosak (inden YAML hilang, baris terpotong). <code>git pull</code> memberi fail yang sama bait demi bait seperti yang kami uji.</p>
 <p><strong>Sahkan.</strong></p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">ls keselamatan.yml gitlab-ci.yml laravel-hash.patch
@@ -7788,11 +7839,11 @@ git status --short
 <div class="ci ci-gh">
 <p><strong>Commit dan tolak ke GitHub.</strong> Cipta repo baharu di GitHub (UI: <strong>New repository</strong>, nama <code>devsecops-lab</code>, jangan tambah README). Kemudian, dari <code>~/devsecops-lab</code>:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git commit -m &quot;Pembaikan keselamatan Modul 1 hingga 5&quot;
-git remote rename origin upstream 2&gt;/dev/null   # origin lama menunjuk ke repo instruktur (baca sahaja)
+git remote rename origin github 2&gt;/dev/null   # origin lama menunjuk ke repo instruktur (baca sahaja)
 git remote add origin https://github.com/NAMA_ANDA/devsecops-lab.git
 git push -u origin main
 </code></pre></div>
-<p><strong>Sahkan.</strong> <code>git remote -v</code> menunjukkan <code>origin</code> ke repo GitHub <strong>anda</strong> dan <code>upstream</code> ke repo instruktur. Muat semula halaman repo di GitHub: fail <code>keselamatan.yml</code>, <code>.gitignore</code> dan <code>gitleaks-baseline.json</code> mesti kelihatan di akar.</p>
+<p><strong>Sahkan.</strong> <code>git remote -v</code> menunjukkan <code>origin</code> ke repo GitHub <strong>anda</strong> dan <code>github</code> ke repo instruktur. Muat semula halaman repo di GitHub: fail <code>keselamatan.yml</code>, <code>.gitignore</code> dan <code>gitleaks-baseline.json</code> mesti kelihatan di akar.</p>
 <blockquote>
 <p><strong>Jika GitHub menyekat push</strong> kerana mengesan secret (push protection), baca mesej itu: ia menunjuk fail dan baris. Semua secret dalam repo ini palsu dan direka supaya tidak menyerupai format token sebenar, jadi ini sepatutnya tidak berlaku; jika ia berlaku, jangan bypass tanpa membaca apa yang ditemui.</p>
 </blockquote>
@@ -7801,9 +7852,9 @@ git push -u origin main
 <p><strong>Commit dan tolak ke GitLab.</strong> Projek <code>&lt;pengguna&gt;/devsecops-lab</code> di GitLab anda (<code>&lt;url-gitlab-anda&gt;</code>) sudah wujud dan sudah menerima push pertama (Langkah 0). Dari <code>~/devsecops-lab</code>:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git commit -m &quot;Pembaikan keselamatan Modul 1 hingga 5&quot;
 git remote -v
-git push gitlab main
+git push origin main
 </code></pre></div>
-<p><code>git remote -v</code> mesti menunjukkan remote <code>gitlab</code> ke GitLab anda (daripada Langkah 0). Jika tiada, ulang Langkah 0c dan 0e. Jangan tolak ke <code>upstream</code> atau <code>origin</code> yang menunjuk ke GitHub instruktur: ia memberi <code>Invalid username or token</code>. Git meminta nama pengguna dan kata laluan GitLab anda. Jika <code>git</code> memberi ralat sijil (<code>SSL certificate problem</code>), CA GitLab anda belum dipercayai dalam terminal Ubuntu: lihat jadual masalah Langkah 0.</p>
+<p><code>git remote -v</code> mesti menunjukkan <code>origin</code> ke GitLab anda dan <code>github</code> ke GitHub instruktur (Langkah 0c). Jika <code>origin</code> masih GitHub instruktur, ulang Langkah 0c dan 0e: menolak ke GitHub instruktur memberi <code>Invalid username or token</code>. Git meminta nama pengguna dan kata laluan GitLab anda. Jika <code>git</code> memberi ralat sijil (<code>SSL certificate problem</code>), CA GitLab anda belum dipercayai dalam terminal Ubuntu: lihat jadual masalah Langkah 0.</p>
 <p><strong>Sahkan.</strong> Buka projek anda di GitLab dan muat semula: fail <code>gitlab-ci.yml</code>, <code>.gitignore</code> dan <code>gitleaks-baseline.json</code> mesti kelihatan di akar. (Pipeline ringkas Makmal 2.8 mungkin berjalan sekali lagi: biarkan.)</p>
 </div>
 <h3 id="m6-6-1-langkah-6-pembolehubah-dan-secret"><a class="hl" href="#m6-6-1-langkah-6-pembolehubah-dan-secret">6.1 Langkah 6: pembolehubah dan secret</a></h3>
@@ -8113,7 +8164,7 @@ grep -c &quot;exclude Dockerfile&quot; .gitlab-ci.yml
 <p><strong>Langkah 2: commit dan tolak.</strong></p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git add .gitlab-ci.yml
 git commit -m &quot;Tambah pipeline keselamatan&quot;
-git push gitlab main
+git push origin main
 </code></pre></div>
 <p><strong>Sahkan.</strong> Buka <strong>Build → Pipelines</strong> di GitLab: pipeline baharu mempunyai <strong>dua</strong> peringkat, <code>imbas</code> (empat job) dan <code>imej</code>. Jika hanya ada satu job <code>sast</code>, fail lama Makmal 2.8 masih digunakan: ulang Langkah 1. Jika pipeline memaparkan ralat sintaks YAML, buka <strong>Build → Pipeline editor</strong> untuk melihat baris yang rosak.</p>
 <p>Ikuti larian itu, dan baca fail sambil menunggu. Dua peringkat:</p>
@@ -8176,7 +8227,7 @@ git status --short
 git commit -m &quot;Baiki temuan Semgrep untuk pipeline&quot;
 git push
 </code></pre></div>
-<p><code>git status --short</code> hanya patut menunjukkan fail dalam folder app anda. Pada GitLab, jika <code>git push</code> memberi ralat, guna <code>git push gitlab main</code>.</p>
+<p><code>git status --short</code> hanya patut menunjukkan fail dalam folder app anda. Jika <code>git push</code> memberi ralat, semak <code>git remote -v</code> (<code>origin</code> mesti repo anda), kemudian guna <code>git push origin main</code>.</p>
 <p><strong>Trivy</strong> boleh gagal kerana pengecualian (<code>.trivyignore</code>) belum dalam repo (Makmal 6.1 Langkah 4), atau manifest <code>k8s/</code> masih asal: pembaikannya ada dalam Modul 7. Pipeline akan lulus sepenuhnya selepas Modul 7.</p>
 <blockquote>
 <p><strong>Harbor dan Trivy CLI boleh berbeza pendapat.</strong> Pintu <code>imej</code> kita gagal pada <strong>Critical</strong> (Trivy CLI), manakala polisi Harbor menyekat capaian pada <strong>High</strong> (pengimbas Trivy dalam Harbor, versi dan pangkalan data vulnerabilitynya sendiri). Imej yang bersih mengikut CLI boleh disekat oleh Harbor dengan HTTP 412 pada langkah tandatangan. Itu bukan pepijat pipeline: dua alat, dua pangkalan data. Baiki vulnerability yang Harbor tunjuk, atau (untuk vulnerability tanpa pembaikan) gunakan allowlist projek dengan tarikh tamat.</p>
@@ -8269,7 +8320,7 @@ echo 'api_key = "Zq8w3kLm2Pv9Xb7Nc4Rt6Yh1"' &gt; "$APP_DIR/rahsia.txt"
 git add "$APP_DIR/rahsia.txt"
 git commit --no-verify -m "Uji pintu: tambah secret palsu"
 </code></pre></div>
-<p>Hook pre-commit Modul 1 akan menyekat commit ini; <code>--no-verify</code> melangkaunya untuk ujian ini sahaja. Tolak cawangan itu: <code>git push -u origin uji-pintu</code> (GitHub) atau <code>git push -u gitlab uji-pintu</code> (GitLab).
+<p>Hook pre-commit Modul 1 akan menyekat commit ini; <code>--no-verify</code> melangkaunya untuk ujian ini sahaja. Tolak cawangan itu: <code>git push -u origin uji-pintu</code> (GitHub dan GitLab).
 2. Buka <em>pull request</em> (GitHub) atau <em>merge request</em> (GitLab) ke <code>main</code>. Lihat langkah/job Gitleaks (<code>secret-detection</code>): ia mesti <strong>merah</strong>.
 3. Buang fail itu dalam commit baharu, tolak semula. <strong>Adakah ia hijau?</strong> Cuba dan perhatikan.</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git rm "$APP_DIR/rahsia.txt"

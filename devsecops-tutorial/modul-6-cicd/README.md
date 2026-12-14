@@ -112,7 +112,7 @@ source alat.sh
 
 <div class="ci ci-gl" markdown="1">
 
-Buat langkah ini **dahulu**, sebelum menyentuh fail pipeline: ia membuktikan laptop anda boleh menolak kod ke GitLab anda. Jika projek anda di GitLab sudah berisi fail daripada push sebelum ini, langkau ke Langkah 1.
+Buat langkah ini **dahulu**, sebelum menyentuh fail pipeline: ia membuktikan laptop anda boleh menolak kod ke GitLab anda. Jika anda sudah melakukan Persediaan 4d (projek GitLab anda sudah berisi fail dan `git remote -v` menunjukkan `origin` ke GitLab anda dan `github` ke GitHub instruktur), langkau ke Langkah 1.
 
 **GitLab siapa?** Anda menggunakan **GitLab anda sendiri**, yang dipasang pada server anda (atau GitLab organisasi anda). Instruktur tidak mencipta akaun atau projek untuk anda. Dalam langkah di bawah, gantikan dua pemegang tempat ini dengan nilai anda:
 
@@ -128,7 +128,8 @@ Buat langkah ini **dahulu**, sebelum menyentuh fail pipeline: ia membuktikan lap
 | Laptop (WSL Ubuntu) | folder repo | `~/devsecops-lab` |
 | GitLab | pemilik projek (namespace) | `<pengguna>` |
 | GitLab | nama projek | `devsecops-lab` |
-| Git | remote | `gitlab` → `<url-gitlab-anda>/<pengguna>/devsecops-lab.git` |
+| Git | remote `origin` (repo kerja anda, baca dan tulis) | `<url-gitlab-anda>/<pengguna>/devsecops-lab.git` |
+| Git | remote `github` (repo instruktur, baca sahaja) | `https://github.com/ryzam/um-devsecops-lab.git` |
 
 **Langkah 0a: semak sambungan ke GitLab.** Dalam terminal Ubuntu, tetapkan alamat GitLab anda sekali untuk sesi ini (tanpa `/` di hujung), kemudian uji:
 
@@ -151,21 +152,41 @@ curl -s -o /dev/null -w "GitLab: %{http_code}\n" "$GL/users/sign_in"
 
 > Jika anda sudah pernah mencipta projek `devsecops-lab` di GitLab anda, jangan cipta yang kedua: buka sahaja projek itu dan pastikan ia kosong (atau langkau ke Langkah 1 jika ia sudah berisi repo lab anda).
 
-**Langkah 0c: sambungkan `~/devsecops-lab` kepada projek itu.** Gantikan `<pengguna>` dengan nama pengguna GitLab anda (`GL` sudah ditetapkan dalam Langkah 0a):
+**Langkah 0c: sambungkan `~/devsecops-lab` kepada projek itu.** Selepas klon, `origin` menunjuk ke GitHub instruktur. Namakan semula ia `github` (untuk `git pull` fail modul nanti), kemudian jadikan GitLab anda `origin`. Gantikan `<pengguna>` dengan nama pengguna GitLab anda (`GL` sudah ditetapkan dalam Langkah 0a):
 
 ```bash
 cd ~/devsecops-lab
 U='<pengguna>'              # contoh: U=ali
 git remote -v
-git remote | grep -qx upstream || git remote rename origin upstream
-git remote | grep -qx gitlab && git remote set-url gitlab "$GL/$U/devsecops-lab.git" \
-  || git remote add gitlab "$GL/$U/devsecops-lab.git"
+git remote rename origin github
+git remote add origin "$GL/$U/devsecops-lab.git"
 git remote -v
 ```
 
-**Kenapa.** `upstream` ialah repo instruktur di GitHub (baca sahaja; anda menarik fail modul daripadanya). `gitlab` ialah projek anda (baca dan tulis). Arahan di atas selamat diulang: ia tidak mencipta remote berganda, dan membetulkan alamat `gitlab` jika salah.
+**Kenapa.** `github` ialah repo instruktur di GitHub (baca sahaja; anda menarik fail modul daripadanya dengan `git pull github main`). `origin` ialah projek anda di GitLab (baca dan tulis), jadi `git push` biasa pergi ke sana.
 
-**Sahkan.** `git remote -v` akhir menunjukkan `gitlab` ke `<url-gitlab-anda>/<pengguna>/devsecops-lab.git` (sama seperti alamat projek dalam pelayar, ditambah `.git`), dan `upstream` ke GitHub instruktur.
+**Sahkan.** `git remote -v` akhir menunjukkan **dua** remote, masing-masing dengan baris `(fetch)` dan `(push)`:
+
+```text
+github  https://github.com/ryzam/um-devsecops-lab.git (fetch)
+github  https://github.com/ryzam/um-devsecops-lab.git (push)
+origin  <url-gitlab-anda>/<pengguna>/devsecops-lab.git (fetch)
+origin  <url-gitlab-anda>/<pengguna>/devsecops-lab.git (push)
+```
+
+URL `origin` mesti sama seperti alamat projek dalam pelayar, ditambah `.git`.
+
+**`git remote -v` sebelum ini sudah menunjukkan nama lain?** Jika anda mengikut versi lama tutorial, repo anda mungkin ada `upstream` (GitHub instruktur) dan `gitlab` (GitLab lab lama). Selaraskan dengan nama baharu, kemudian semak semula dengan `git remote -v`:
+
+```bash
+git remote rename upstream github        # jika ada upstream
+git remote remove gitlab                 # GitLab lab lama, tidak digunakan lagi
+git remote get-url origin && git remote set-url origin "$GL/$U/devsecops-lab.git" \
+  || git remote add origin "$GL/$U/devsecops-lab.git"
+git remote -v
+```
+
+Jika `git remote rename origin github` memberi `error: remote github already exists`, langkah ini sudah dibuat: jalankan `git remote set-url origin "$GL/$U/devsecops-lab.git"` sahaja.
 
 **Langkah 0d: pengesahan Git ke GitLab.** Git meminta *Username* dan *Password* semasa push. Gunakan nama pengguna GitLab anda dan **kata laluan GitLab** anda. Jika akaun anda menggunakan pengesahan dua faktor (2FA), atau kata laluan ditolak walaupun betul di pelayar, guna **personal access token** sebagai ganti kata laluan:
 
@@ -182,12 +203,12 @@ git config --global credential.helper 'cache --timeout=14400'
 **Langkah 0e: tolak dan sahkan.**
 
 ```bash
-git push -u gitlab main
-git ls-remote gitlab main
+git push -u origin main
+git ls-remote origin main
 git rev-parse main
 ```
 
-**Sahkan.** `git push` berakhir dengan `branch 'main' set up to track 'gitlab/main'`. Dua hash daripada `git ls-remote` dan `git rev-parse` mesti **sama**: GitLab kini memegang commit yang sama dengan laptop anda. Muat semula halaman projek dalam pelayar: anda akan melihat `aspnet-app`, `laravel-app`, `k8s` dan `terraform`. Jika `.gitlab-ci.yml` dari Makmal 2.8 sudah di-commit dan GitLab anda ada runner, pipeline juga mula berjalan (**Build → Pipelines**); itu dijangka.
+**Sahkan.** `git push` berakhir dengan `branch 'main' set up to track 'origin/main'`. Dua hash daripada `git ls-remote` dan `git rev-parse` mesti **sama**: GitLab kini memegang commit yang sama dengan laptop anda. Selepas ini `git push` biasa (tanpa nama remote) menolak ke GitLab anda. Muat semula halaman projek dalam pelayar: anda akan melihat `aspnet-app`, `laravel-app`, `k8s` dan `terraform`. Jika `.gitlab-ci.yml` dari Makmal 2.8 sudah di-commit dan GitLab anda ada runner, pipeline juga mula berjalan (**Build → Pipelines**); itu dijangka.
 
 **Masalah lazim**
 
@@ -196,12 +217,15 @@ git rev-parse main
 | `Could not resolve host: ...` | WSL tidak tahu alamat nama GitLab anda | Semak ejaan `$GL`. Jika GitLab anda tiada DNS, tambah baris `<IP-server> <nama-gitlab>` dalam `/etc/hosts` Ubuntu (seperti Persediaan 4a). Jika baris itu hilang selepas restart, tetapkan `generateHosts = false` dalam `/etc/wsl.conf` dan `wsl --shutdown` |
 | `Failed to connect to ... port ...` atau tamat masa | GitLab tidak berjalan, port disekat firewall server anda, atau port dalam URL salah | Semak GitLab hidup pada server anda dan port dibuka. Cuba `curl` Langkah 0a dari rangkaian lain (contohnya hotspot telefon) |
 | `SSL certificate problem: unable to get local issuer certificate` atau `self-signed certificate` | Sijil GitLab anda ditandatangani oleh CA yang Ubuntu belum percayai | Salin sijil CA GitLab anda ke `/usr/local/share/ca-certificates/gitlab-ca.crt` dan jalankan `sudo update-ca-certificates` (cara sama seperti Persediaan 4b). Jangan matikan pengesahan sijil (`http.sslVerify false`) |
-| `SSL routines::wrong version number` atau `Empty reply from server` | Skema atau port salah: contohnya `https://` pada port HTTP, atau port tertinggal | Guna alamat **tepat** seperti dalam pelayar: `git remote set-url gitlab <url-gitlab-anda>/<pengguna>/devsecops-lab.git` |
+| `SSL routines::wrong version number` atau `Empty reply from server` | Skema atau port salah: contohnya `https://` pada port HTTP, atau port tertinggal | Guna alamat **tepat** seperti dalam pelayar: `git remote set-url origin <url-gitlab-anda>/<pengguna>/devsecops-lab.git` |
 | `HTTP Basic: Access denied` atau `Authentication failed` | Kata laluan salah, akaun ada 2FA, atau Git menggunakan kelayakan lama yang disimpan | Guna personal access token (Langkah 0d). Kosongkan kelayakan lama: `git credential-cache exit` |
 | `remote: The project you were looking for could not be found` | Namespace atau nama projek dalam URL salah, atau anda tiada akses | Bandingkan URL `git remote -v` dengan alamat projek dalam pelayar, huruf demi huruf |
-| `! [rejected] main -> main (fetch first)` | Projek dicipta dengan README, jadi GitLab sudah ada commit yang tiada pada laptop | Paling mudah: padam projek (**Settings → General → Advanced → Delete project**) dan cipta semula tanpa README. Atau gabungkan: `git pull --no-rebase --allow-unrelated-histories gitlab main`, kemudian push semula |
+| `! [rejected] main -> main (fetch first)` | Projek dicipta dengan README, jadi GitLab sudah ada commit yang tiada pada laptop | Paling mudah: padam projek (**Settings → General → Advanced → Delete project**) dan cipta semula tanpa README. Atau gabungkan: `git pull --no-rebase --allow-unrelated-histories origin main`, kemudian push semula |
 | `You are not allowed to push code to protected branches` | Peranan anda dalam projek bukan *Maintainer*/*Owner*, atau `main` dilindungi dengan *No one* untuk push | Pemilik projek boleh push. Untuk push pertama, semak **Settings → Repository → Protected branches** |
-| `git push` ke `upstream`: `Invalid username or token` | Anda menolak ke GitHub instruktur, bukan GitLab | Sentiasa `git push -u gitlab main` pada kali pertama |
+| `Invalid username or token. Password authentication is not supported` | Anda menolak ke GitHub instruktur (`origin` masih menunjuk ke `github.com/ryzam/...`), bukan GitLab | Jalankan `git remote -v`. Jika `origin` ialah GitHub instruktur, ulang Langkah 0c |
+| `error: remote origin already exists` | `origin` belum dinamakan semula, atau sudah ditetapkan sebelum ini | Jalankan `git remote -v`. Jika `origin` ialah GitHub instruktur: `git remote rename origin github` dahulu. Jika `origin` sudah GitLab anda tetapi URL salah: `git remote set-url origin "$GL/$U/devsecops-lab.git"` |
+| `fatal: 'gitlab' does not appear to be a git repository` | Arahan lama menggunakan remote `gitlab`, yang kini dinamakan `origin` | Guna `git push origin main` (atau `git push` sahaja) |
+| Tidak pasti remote mana menunjuk ke mana | | `git remote -v`: `origin` mesti GitLab anda, `github` mesti `github.com/ryzam/um-devsecops-lab` |
 
 </div>
 
@@ -210,10 +234,11 @@ git rev-parse main
 **Apa.** Tiga fail Modul 6 ada dalam repo lab instruktur: `keselamatan.yml` (pipeline GitHub Actions), `gitlab-ci.yml` (pipeline GitLab CI) dan `laravel-hash.patch` (tampalan bcrypt Trek B, Makmal 6.3). Tarik ke dalam repo anda; tiada salinan dari `~/um-devsecops`.
 
 ```bash
-R=$(git remote | grep -qx upstream && echo upstream || echo origin)
-echo "repo instruktur: $R"
-git pull --no-rebase --no-edit $R main
+git remote -v
+git pull --no-rebase --no-edit github main
 ```
+
+`github` ialah remote repo instruktur (Langkah 0c atau Persediaan 4d). Jika `git remote -v` menunjukkan `github.com/ryzam/um-devsecops-lab` dengan nama lain (contohnya `upstream`, atau `origin` jika anda belum menukar remote), guna nama itu sebagai ganti `github`.
 
 **Kenapa.** Fail yang anda salin dengan tangan dari pelayar mudah rosak (inden YAML hilang, baris terpotong). `git pull` memberi fail yang sama bait demi bait seperti yang kami uji.
 
@@ -324,12 +349,12 @@ Senarai mesti mengandungi `.gitignore`, `gitleaks-baseline.json`, `.trivyignore`
 
 ```bash
 git commit -m "Pembaikan keselamatan Modul 1 hingga 5"
-git remote rename origin upstream 2>/dev/null   # origin lama menunjuk ke repo instruktur (baca sahaja)
+git remote rename origin github 2>/dev/null   # origin lama menunjuk ke repo instruktur (baca sahaja)
 git remote add origin https://github.com/NAMA_ANDA/devsecops-lab.git
 git push -u origin main
 ```
 
-**Sahkan.** `git remote -v` menunjukkan `origin` ke repo GitHub **anda** dan `upstream` ke repo instruktur. Muat semula halaman repo di GitHub: fail `keselamatan.yml`, `.gitignore` dan `gitleaks-baseline.json` mesti kelihatan di akar.
+**Sahkan.** `git remote -v` menunjukkan `origin` ke repo GitHub **anda** dan `github` ke repo instruktur. Muat semula halaman repo di GitHub: fail `keselamatan.yml`, `.gitignore` dan `gitleaks-baseline.json` mesti kelihatan di akar.
 
 > **Jika GitHub menyekat push** kerana mengesan secret (push protection), baca mesej itu: ia menunjuk fail dan baris. Semua secret dalam repo ini palsu dan direka supaya tidak menyerupai format token sebenar, jadi ini sepatutnya tidak berlaku; jika ia berlaku, jangan bypass tanpa membaca apa yang ditemui.
 
@@ -342,10 +367,10 @@ git push -u origin main
 ```bash
 git commit -m "Pembaikan keselamatan Modul 1 hingga 5"
 git remote -v
-git push gitlab main
+git push origin main
 ```
 
-`git remote -v` mesti menunjukkan remote `gitlab` ke GitLab anda (daripada Langkah 0). Jika tiada, ulang Langkah 0c dan 0e. Jangan tolak ke `upstream` atau `origin` yang menunjuk ke GitHub instruktur: ia memberi `Invalid username or token`. Git meminta nama pengguna dan kata laluan GitLab anda. Jika `git` memberi ralat sijil (`SSL certificate problem`), CA GitLab anda belum dipercayai dalam terminal Ubuntu: lihat jadual masalah Langkah 0.
+`git remote -v` mesti menunjukkan `origin` ke GitLab anda dan `github` ke GitHub instruktur (Langkah 0c). Jika `origin` masih GitHub instruktur, ulang Langkah 0c dan 0e: menolak ke GitHub instruktur memberi `Invalid username or token`. Git meminta nama pengguna dan kata laluan GitLab anda. Jika `git` memberi ralat sijil (`SSL certificate problem`), CA GitLab anda belum dipercayai dalam terminal Ubuntu: lihat jadual masalah Langkah 0.
 
 **Sahkan.** Buka projek anda di GitLab dan muat semula: fail `gitlab-ci.yml`, `.gitignore` dan `gitleaks-baseline.json` mesti kelihatan di akar. (Pipeline ringkas Makmal 2.8 mungkin berjalan sekali lagi: biarkan.)
 
@@ -638,7 +663,7 @@ Baris pertama mesti `# Pipeline keselamatan untuk Kedai Bengkel (GitLab CI/CD).`
 ```bash
 git add .gitlab-ci.yml
 git commit -m "Tambah pipeline keselamatan"
-git push gitlab main
+git push origin main
 ```
 
 **Sahkan.** Buka **Build → Pipelines** di GitLab: pipeline baharu mempunyai **dua** peringkat, `imbas` (empat job) dan `imej`. Jika hanya ada satu job `sast`, fail lama Makmal 2.8 masih digunakan: ulang Langkah 1. Jika pipeline memaparkan ralat sintaks YAML, buka **Build → Pipeline editor** untuk melihat baris yang rosak.
@@ -735,7 +760,7 @@ git commit -m "Baiki temuan Semgrep untuk pipeline"
 git push
 ```
 
-`git status --short` hanya patut menunjukkan fail dalam folder app anda. Pada GitLab, jika `git push` memberi ralat, guna `git push gitlab main`.
+`git status --short` hanya patut menunjukkan fail dalam folder app anda. Jika `git push` memberi ralat, semak `git remote -v` (`origin` mesti repo anda), kemudian guna `git push origin main`.
 
 **Trivy** boleh gagal kerana pengecualian (`.trivyignore`) belum dalam repo (Makmal 6.1 Langkah 4), atau manifest `k8s/` masih asal: pembaikannya ada dalam Modul 7. Pipeline akan lulus sepenuhnya selepas Modul 7.
 
@@ -867,7 +892,7 @@ Selepas ini semua perubahan ke `main` melalui merge request, dan merge request i
    git commit --no-verify -m "Uji pintu: tambah secret palsu"
    ```
 
-   Hook pre-commit Modul 1 akan menyekat commit ini; `--no-verify` melangkaunya untuk ujian ini sahaja. Tolak cawangan itu: `git push -u origin uji-pintu` (GitHub) atau `git push -u gitlab uji-pintu` (GitLab).
+   Hook pre-commit Modul 1 akan menyekat commit ini; `--no-verify` melangkaunya untuk ujian ini sahaja. Tolak cawangan itu: `git push -u origin uji-pintu` (GitHub dan GitLab).
 2. Buka *pull request* (GitHub) atau *merge request* (GitLab) ke `main`. Lihat langkah/job Gitleaks (`secret-detection`): ia mesti **merah**.
 3. Buang fail itu dalam commit baharu, tolak semula. **Adakah ia hijau?** Cuba dan perhatikan.
 

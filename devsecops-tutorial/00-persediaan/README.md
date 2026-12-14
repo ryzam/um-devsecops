@@ -176,32 +176,37 @@ Untuk Makmal 0.1 bahagian B. Ia dipasang di **Windows**, bukan dalam WSL. Muat t
 
 ## 4. Akses ke Harbor dan GitLab
 
-Harbor (registry) dan GitLab (repo dan pipeline untuk Modul 6) berjalan di server Linode yang sama. Ia tidak mempunyai domain sebenar, jadi kita guna nama `harbor.lab.test` dan `gitlab.lab.test` yang dipetakan dalam fail `hosts` anda, dan sijil yang ditandatangani oleh CA lab (satu CA untuk kedua-duanya).
+Harbor (registry) berjalan di server Linode instruktur. Ia tidak mempunyai domain sebenar, jadi kita guna nama `harbor.lab.test` yang dipetakan dalam fail `hosts` anda, dan sijil yang ditandatangani oleh CA lab.
 
 | Butiran | Nilai |
 |---|---|
 | Alamat | `192.53.174.104` |
 | Harbor | `https://harbor.lab.test` (port 443) |
-| GitLab | `https://gitlab.lab.test:8929` |
 | Projek Harbor anda | `pesertaNN` (NN = nombor anda, 01 hingga 10) |
-| Pengguna Harbor dan GitLab | `pesertaNN` |
-| Kata laluan | diberi oleh instruktur (**sama** untuk Harbor dan GitLab) |
-| Projek GitLab anda | `pesertaNN/devsecops-lab` (kosong, sedia untuk Modul 6) |
+| Pengguna Harbor | `pesertaNN` |
+| Kata laluan Harbor | diberi oleh instruktur |
 
-> Anda hanya menggunakan GitLab jika memilih **GitLab CI** pada Modul 6, tetapi sediakan akses sekarang supaya tidak terhenti pada Hari 4.
+**GitLab** (repo dan pipeline untuk Makmal 2.8 dan Modul 6) ialah **GitLab anda sendiri**, yang dipasang pada server anda (atau GitLab organisasi anda). Instruktur tidak mencipta akaun atau projek GitLab untuk anda. Sediakan dua perkara ini sebelum Bahagian 4d:
+
+| Perkara | Contoh | Dipanggil dalam tutorial |
+|---|---|---|
+| Alamat GitLab anda, termasuk `https://` dan port jika bukan 443 | `https://gitlab.contoh.my` | `<url-gitlab-anda>` |
+| Nama pengguna GitLab anda (bukan `root`) | `ali` | `<pengguna>` |
+
+> Anda hanya menggunakan GitLab jika memilih **GitLab CI** (Makmal 2.8 dan Modul 6), tetapi sediakan akses sekarang supaya tidak terhenti kemudian.
 
 ### 4a. Fail hosts (PowerShell sebagai Administrator)
 
 ```powershell
-Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value "192.53.174.104 harbor.lab.test gitlab.lab.test"
+Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value "192.53.174.104 harbor.lab.test"
 ```
 
-Jika anda sudah menambah baris `harbor.lab.test` sebelum ini, buka fail `hosts` (Notepad sebagai Administrator) dan tambah `gitlab.lab.test` pada baris yang sama; jangan biarkan dua baris untuk IP yang sama.
+Jika anda sudah menambah baris `harbor.lab.test` sebelum ini, jangan tambah lagi; jangan biarkan dua baris untuk IP yang sama. Jika GitLab anda sendiri tiada nama DNS, tambah juga baris `<IP-server-anda> <nama-gitlab-anda>` dengan cara yang sama.
 
 Dalam terminal Ubuntu (WSL) juga, supaya `curl`, `git` dan `docker` di dalam WSL menemuinya:
 
 ```bash
-echo "192.53.174.104 harbor.lab.test gitlab.lab.test" | sudo tee -a /etc/hosts
+echo "192.53.174.104 harbor.lab.test" | sudo tee -a /etc/hosts
 printf '[network]\ngenerateHosts = false\n' | sudo tee -a /etc/wsl.conf
 ```
 
@@ -255,14 +260,11 @@ Dalam terminal Ubuntu:
 ```bash
 curl -s https://harbor.lab.test/api/v2.0/health | head -c 200; echo
 docker login harbor.lab.test -u pesertaNN
-curl -s -o /dev/null -w "GitLab: %{http_code}\n" https://gitlab.lab.test:8929/users/sign_in
 ```
 
 > Jalankan semakan ini dan semua arahan `curl` dan `git` dalam tutorial di **terminal Ubuntu (WSL)**, bukan PowerShell. `curl.exe` dan Git for Windows (Schannel) memeriksa pembatalan sijil dan gagal dengan `CERT_TRUST_REVOCATION_STATUS_UNKNOWN` terhadap sijil CA lab, yang tidak mempunyai maklumat pembatalan. Pelayar tidak terkesan.
 
-Anda mesti melihat `"status":"healthy"`, `Login Succeeded` dan `GitLab: 200`. Kemudian buka <https://gitlab.lab.test:8929> dalam pelayar dan log masuk sebagai `pesertaNN`; anda akan melihat projek `devsecops-lab`. Jika `GitLab` tidak menjawab 200 sedangkan Harbor berfungsi, port 8929 mungkin disekat oleh rangkaian anda: beritahu instruktur.
-
-> **Log masuk GitLab memberi `422: The change you requested was rejected`?** Itu ralat token CSRF: pelayar menghantar borang yang tidak sepadan dengan kuki sesinya, dan kata laluan anda tidak disemak lagi. Muat semula halaman log masuk dan log masuk dengan segera (jangan guna halaman yang sudah lama terbuka), cuba **tetingkap InPrivate**, atau padam kuki untuk `gitlab.lab.test`. Gunakan **nama** `https://gitlab.lab.test:8929` (bukan alamat IP) selepas CA lab dipercayai, dan jangan campur kedua-duanya dalam pelayar yang sama. Pelayar Firefox memerlukan CA diimport dalam stornya sendiri (lihat catatan Persediaan 4b).
+Anda mesti melihat `"status":"healthy"` dan `Login Succeeded`.
 
 Jika `docker login` memberi `x509: certificate signed by unknown authority`, tentukan dahulu bahagian mana yang tidak mempercayai CA:
 
@@ -272,7 +274,7 @@ Jika `docker login` memberi `x509: certificate signed by unknown authority`, ten
 
 ### 4d. Hantar repo lab ke GitLab anda
 
-Repo lab yang anda klon dalam Bahagian 2 masih menunjuk ke GitHub instruktur (`origin`). Repo itu **awam dan hanya boleh dibaca**: `git push` ke sana gagal dengan `Invalid username or token. Password authentication is not supported for Git operations`, kerana anda tidak ada kebenaran menulis. Repo kerja anda ialah projek `pesertaNN/devsecops-lab` di GitLab Linode. Sambungkannya sekarang, sekali sahaja.
+Repo lab yang anda klon dalam Bahagian 2 masih menunjuk ke GitHub instruktur (`origin`). Repo itu **awam dan hanya boleh dibaca**: `git push` ke sana gagal dengan `Invalid username or token. Password authentication is not supported for Git operations`, kerana anda tidak ada kebenaran menulis. Repo kerja anda ialah projek `devsecops-lab` di **GitLab anda sendiri**. Sambungkannya sekarang, sekali sahaja.
 
 **Langkah 1: beritahu Git siapa anda.** Tanpa ini, `git commit` gagal dengan `Author identity unknown` (nilai palsu pun boleh):
 
@@ -281,28 +283,40 @@ git config --global user.name "Nama Anda"
 git config --global user.email "anda@contoh.com"
 ```
 
-**Langkah 2: tukar remote.** Gantikan `pesertaNN` dengan nama pengguna anda (contohnya `peserta03`):
+**Langkah 2: semak sambungan dan cipta projek kosong.** Dalam terminal Ubuntu, tetapkan alamat GitLab anda (tanpa `/` di hujung) dan nama pengguna anda, kemudian uji:
+
+```bash
+GL='<url-gitlab-anda>'      # contoh: GL=https://gitlab.contoh.my
+U='<pengguna>'              # contoh: U=ali
+curl -s -o /dev/null -w "GitLab: %{http_code}\n" "$GL/users/sign_in"
+```
+
+Arahan mesti mencetak `GitLab: 200`. Kemudian, dalam pelayar, log masuk ke GitLab anda dan klik **+** → **New project** → **Create blank project**: nama `devsecops-lab`, namespace `<pengguna>`, **Private**, dan **nyahpilih** *Initialize repository with a README* (projek mesti kosong).
+
+**Langkah 3: tukar remote.** Namakan semula remote instruktur kepada `github`, kemudian jadikan GitLab anda `origin`:
 
 ```bash
 cd ~/devsecops-lab
-git remote rename origin upstream
-git remote add gitlab https://gitlab.lab.test:8929/pesertaNN/devsecops-lab.git
+git remote rename origin github
+git remote add origin "$GL/$U/devsecops-lab.git"
 git remote -v
 ```
 
-`upstream` ialah repo instruktur (hanya untuk dibaca), dan `gitlab` ialah projek anda. `git remote -v` mesti menunjukkan kedua-duanya.
+`github` ialah repo instruktur (hanya untuk dibaca; fail modul ditarik dengan `git pull github main`), dan `origin` ialah projek anda. `git remote -v` mesti menunjukkan kedua-duanya: `github` ke `https://github.com/ryzam/um-devsecops-lab.git` dan `origin` ke `<url-gitlab-anda>/<pengguna>/devsecops-lab.git`.
 
-**Langkah 3: tolak ke GitLab.**
+**Langkah 4: tolak ke GitLab.**
 
 ```bash
-git push -u gitlab main
+git push -u origin main
 ```
 
-Git meminta *Username* (`pesertaNN`) dan *Password* (kata laluan GitLab anda, yang sama dengan Harbor). Anda tidak nampak apa-apa ditaip semasa memasukkan kata laluan, itu biasa. Hasilnya berakhir dengan `branch 'main' set up to track 'gitlab/main'`. Selepas ini `git push` biasa (tanpa nama remote) menolak ke GitLab.
+Git meminta *Username* (nama pengguna GitLab anda) dan *Password* (kata laluan GitLab anda, atau personal access token dengan skop `write_repository` jika akaun anda ada 2FA). Anda tidak nampak apa-apa ditaip semasa memasukkan kata laluan, itu biasa. Hasilnya berakhir dengan `branch 'main' set up to track 'origin/main'`. Selepas ini `git push` biasa (tanpa nama remote) menolak ke GitLab anda.
 
-Buka <https://gitlab.lab.test:8929/pesertaNN/devsecops-lab> dalam pelayar: anda akan melihat `aspnet-app`, `laravel-app`, `k8s` dan `terraform`. Fail `alat.sh` yang anda salin tidak muncul kerana ia belum di-commit; itu tidak mengapa.
+Buka `<url-gitlab-anda>/<pengguna>/devsecops-lab` dalam pelayar: anda akan melihat `aspnet-app`, `laravel-app`, `k8s` dan `terraform`. Fail `alat.sh` yang anda salin tidak muncul kerana ia belum di-commit; itu tidak mengapa.
 
-> **Ralat `SSL certificate problem`?** CA lab belum dipercayai dalam Ubuntu: ulang 4b. **`Authentication failed` atau `HTTP Basic: Access denied`?** Semak nama pengguna dan kata laluan. Jika masih gagal, log masuk di pelayar dahulu, kerana ia mungkin ralat 422 (lihat 4c). Pada kali pertama, jangan jalankan `git push` tanpa `-u gitlab main`: `main` masih mengikut `upstream` (GitHub instruktur), jadi ia akan memberi ralat `Invalid username or token` di atas.
+**Langkah 5: runner.** Makmal 2.8 dan Modul 6 memerlukan runner jenis Docker pada GitLab anda. Di projek: **Settings → CI/CD → Runners** mesti menunjukkan sekurang-kurangnya satu runner berstatus hijau (*online*). Jika tiada, pasang GitLab Runner pada server anda dan daftarkannya dengan executor `docker` (<https://docs.gitlab.com/runner/install/>). Untuk Modul 6, hos runner juga mesti boleh mencapai `harbor.lab.test` (lihat Modul 6, Langkah 6).
+
+> **Masalah?** Semak dahulu dengan `git remote -v`: `origin` mesti GitLab anda dan `github` mesti GitHub instruktur. **`Invalid username or token`**: anda menolak ke GitHub instruktur; ulang Langkah 3. **`error: remote origin already exists`**: `origin` belum dinamakan semula; jalankan `git remote rename origin github` dahulu. **`SSL certificate problem`**: Ubuntu belum mempercayai CA GitLab anda; salin sijil CA itu ke `/usr/local/share/ca-certificates/` dan jalankan `sudo update-ca-certificates` (seperti 4b). **`Authentication failed` atau `HTTP Basic: Access denied`**: semak nama pengguna dan kata laluan, atau guna personal access token. Jadual masalah penuh ada dalam Modul 6, Langkah 0.
 
 ## 5. Pilih trek
 
@@ -316,6 +330,6 @@ Pilih **Trek A** atau **Trek B** di menu kiri. Anda boleh menukar bila-bila masa
 - [ ] Ketujuh-tujuh imej alat sudah ditarik, dan add-on ZAP disediakan dalam volume `zap-home`
 - [ ] (Pilihan) Threat Dragon dipasang di Windows
 - [ ] Entri `hosts` ditambah dan CA lab dipercayai
-- [ ] `docker login harbor.lab.test` berjaya dan `https://gitlab.lab.test:8929` boleh dilog masuk
-- [ ] Identiti Git ditetapkan; jika guna GitLab, `git push -u gitlab main` berjaya (kod anda kelihatan di GitLab)
+- [ ] `docker login harbor.lab.test` berjaya; jika guna GitLab, GitLab anda sendiri boleh dilog masuk
+- [ ] Identiti Git ditetapkan; jika guna GitLab, `git push -u origin main` berjaya (kod anda kelihatan di GitLab anda) dan runner *online*
 - [ ] Trek dipilih di menu kiri

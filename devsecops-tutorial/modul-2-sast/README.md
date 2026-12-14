@@ -559,7 +559,7 @@ Makmal ini menggunakan GitLab CI. Jika anda memilih GitHub Actions, langkau ke [
 
 <div class="ci ci-gl" markdown="1">
 
-Setakat ini anda menjalankan Semgrep sendiri di laptop. Di sini kita menjalankan arahan yang **sama** (dengan `--severity ERROR --error` daripada Makmal 2.7) di server, supaya tiada commit boleh melepasinya tanpa disemak. Prasyarat: repo anda sudah dihantar ke GitLab (Persediaan 4d), dan perubahan Makmal 2.5 dan 2.7 sudah disimpan dalam folder repo.
+Setakat ini anda menjalankan Semgrep sendiri di laptop. Di sini kita menjalankan arahan yang **sama** (dengan `--severity ERROR --error` daripada Makmal 2.7) di server, supaya tiada commit boleh melepasinya tanpa disemak. Prasyarat: repo anda sudah dihantar ke **GitLab anda sendiri** (Persediaan 4d: `git remote -v` menunjukkan `origin` ke GitLab anda), GitLab itu ada runner jenis Docker yang *online* (Persediaan 4d, Langkah 5), dan perubahan Makmal 2.5 dan 2.7 sudah disimpan dalam folder repo.
 
 **Langkah 1: cipta fail pipeline.** Dari akar repo:
 
@@ -614,12 +614,13 @@ Perhatikan:
 git status --short
 git add -A
 git commit -m "Tambah SAST dalam GitLab CI"
-git push gitlab main
+git remote -v
+git push origin main
 ```
 
-`git status --short` hanya patut menunjukkan fail kod, tampalan dan `.gitlab-ci.yml`. Jika ada fail rahsia (contohnya `rahsia-ujian.txt`, `.env` atau `cosign.key`), jangan `git add` fail itu: lihat bahagian `.gitignore` dalam Modul 1.
+`git status --short` hanya patut menunjukkan fail kod, tampalan dan `.gitlab-ci.yml`. `git remote -v` mesti menunjukkan `origin` ke GitLab anda; jika `origin` masih `github.com/ryzam/...`, ulang Persediaan 4d Langkah 3 (menolak ke GitHub instruktur memberi `Invalid username or token`). Jika ada fail rahsia (contohnya `rahsia-ujian.txt`, `.env` atau `cosign.key`), jangan `git add` fail itu: lihat bahagian `.gitignore` dalam Modul 1.
 
-**Langkah 3: lihat pipeline.** Buka `https://gitlab.lab.test:8929/pesertaNN/devsecops-lab/-/pipelines`, klik pipeline paling atas, kemudian job `sast` untuk melihat log. Status `pending` bermakna job menunggu giliran: runner dikongsi dan hanya menjalankan tiga job serentak, jadi dengan ramai peserta ia boleh mengambil masa beberapa minit. **Tunggu, jangan tolak berulang kali.** Pipeline pertama juga lebih lambat kerana runner memuat turun imej Semgrep.
+**Langkah 3: lihat pipeline.** Buka `<url-gitlab-anda>/<pengguna>/devsecops-lab/-/pipelines`, klik pipeline paling atas, kemudian job `sast` untuk melihat log. Status `pending` bermakna job menunggu runner: jika ia kekal `pending` lebih daripada beberapa minit, semak **Settings → CI/CD → Runners** (mesti ada runner *online*, dan runner itu dibenarkan menjalankan job tanpa tag atau projek ini). **Tunggu, jangan tolak berulang kali.** Pipeline pertama juga lebih lambat kerana runner memuat turun imej Semgrep.
 
 <div class="trk trk-a" markdown="1">
 
@@ -636,7 +637,7 @@ Kemudian:
 
 ```bash
 git commit -am "Terima SCS0001 dengan alasan"
-git push gitlab main
+git push origin main
 ```
 
 Pipeline kali ini mesti **lulus** (`passed`, tanda hijau).
