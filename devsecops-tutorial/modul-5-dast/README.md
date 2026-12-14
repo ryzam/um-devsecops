@@ -216,6 +216,8 @@ Modul 6 memerlukan lebih banyak daripada Modul 5. Jika anda bermula semula di si
 | 4:00 – 4:45 | Makmal 5.5 dan 5.6: bandingkan, baiki, imbas semula |
 | 4:45 – 5:00 | Makmal 5.7: quality gate dan semakan |
 
+[Makmal 5.8](#makmal-5-8-pilihan-imbasan-lanjutan) (imbasan berautentikasi, tetapan imbasan, positif palsu dalam pelan) ialah makmal **pilihan** di luar jadual ini, kira-kira 30 minit.
+
 ---
 
 ## Teori ringkas
@@ -625,6 +627,165 @@ Jawapan jangkaan: `exit=2` pada arahan pertama, `exit=1` pada yang kedua (apabil
 
 Pendekatan yang praktikal: mulakan dengan beberapa peraturan penting sebagai FAIL, kekalkan selebihnya sebagai WARN, dan **ketatkan** dari masa ke masa. Menetapkan semua sebagai FAIL pada hari pertama hanya menjadikan pasukan mengabaikan pipeline.
 
+---
+
+## Makmal 5.8 (pilihan): Imbasan lanjutan
+
+**Di luar jadual teras.** Lakukan jika masa berbaki, atau selepas bengkel. Makmal ini menggunakan app asal yang vulnerable (`:latest`), sama seperti Makmal 5.3, dan tiga fail pelan baharu dalam repo lab.
+
+**Tujuan.** Melangkaui pelan asas Makmal 5.3: (A) imbas sebagai pengguna yang log masuk, (B) laraskan kekuatan, ambang, kelajuan dan skop imbasan aktif, dan (C) simpan keputusan positif palsu dalam pelan supaya ia tidak muncul semula.
+
+**Persediaan.** Tarik fail pelan baharu (`zap-plan-auth.yaml`, `zap-plan-tetapan.yaml`, `zap-plan-tapis.yaml` dan `ringkas-zap.py` yang dikemas kini) dan jalankan app asal pada rangkaian `dast`:
+
+```bash
+cd ~/devsecops-lab
+source alat.sh
+git pull --no-rebase --no-edit upstream main
+ls zap-plan-auth.yaml zap-plan-tetapan.yaml zap-plan-tapis.yaml
+```
+
+Gantikan `upstream` dengan `origin` jika `git remote -v` tidak menunjukkan `upstream`. Jika `git pull` memberi `untracked working tree files would be overwritten`, ikut nota yang sama dalam Makmal 5.1. Kemudian jalankan app asal seperti Makmal 5.1 (blok trek anda, dengan imej `:latest`). Simpan hasil Makmal 5.3 anda (`zap-hasil/pelan.json`) sebagai bandingan.
+
+> Jalankan semula `docker rm -f kedai` dan `docker run ...` (Makmal 5.1) sebelum **setiap** imbasan dalam makmal ini. Imbasan aktif menulis ratusan entri ke buku pelawat, dan app yang sudah "kotor" menjadikan perbandingan tidak adil.
+
+### Makmal 5.8A: imbasan berautentikasi
+
+Kebanyakan app sebenar menyembunyikan fungsi di sebalik log masuk. Tanpa log masuk, ZAP hanya melihat halaman awam: `/admin` memberi `Akses ditolak`. Buka `zap-plan-auth.yaml` dan baca bahagian `authentication`, `sessionManagement` dan `users`:
+
+| Bahagian | Nilai | Maksud |
+|---|---|---|
+| `method: form` | `loginRequestUrl`, `loginRequestBody` | ZAP menghantar borang `/login` dengan `{%username%}` dan `{%password%}` digantikan |
+| `verification: poll` | `pollUrl: /admin`, `loggedInRegex: "Panel admin"` | ZAP meminta `/admin` secara berkala; teks `Panel admin` bermakna masih log masuk, `Akses ditolak` bermakna perlu log masuk semula |
+| `sessionManagement: cookie` | | Sesi dibawa oleh cookie `session` yang app tetapkan selepas log masuk |
+| `users` | `admin` / `admin123` | Akaun palsu app lab. Dalam projek sebenar, guna akaun ujian khas, bukan akaun admin produksi |
+| `user: admin` pada `spider` dan `activeScan` | | Kedua-dua job berjalan sebagai pengguna itu |
+| `tests` pada `spider` | `stats.auth.success >= 1` | **Bukti** bahawa log masuk berjaya |
+
+```bash
+cp zap-plan-auth.yaml zap-hasil/
+zap zap.sh -cmd -autorun /zap/wrk/zap-plan-auth.yaml | grep -E "test of|time taken"
+python3 ringkas-zap.py zap-hasil/auth.json
+explorer.exe "$(wslpath -w zap-hasil/auth.html)"
+```
+
+Semak dahulu dua baris `test of type stats passed`. Jika baris itu `failed: log masuk berjaya [0 < 1]`, ZAP **tidak** log masuk, dan seluruh imbasan sebenarnya imbasan tanpa log masuk walaupun pelan menyebut `user: admin`. Inilah kesilapan paling lazim dengan imbasan berautentikasi: ia gagal secara senyap.
+
+Soalan: berbanding `pelan.json` Makmal 5.3, apa yang berubah? Adakah imbasan berautentikasi menemui vulnerability baharu dalam app ini?
+
+<details>
+<summary>Jawapan (hasil ujian kami)</summary>
+
+Dalam ujian kami (Docker pada Linux, 4 CPU), kedua-dua baris `test of type stats passed` muncul pada kedua-dua trek: `log masuk berjaya [1 >= 1]` dan `tiada log masuk gagal [0 == 0]`.
+
+<div class="trk trk-a" markdown="1">
+
+**26 jenis isyarat** berbanding 24 dalam `pelan.json`, imbasan aktif ≈ 40 saat. Bilangan Tinggi **sama** (9). Isyarat baharu cuma `Cookie No HttpOnly Flag` dan `Cookie without SameSite Attribute` pada `/login`, iaitu cookie sesi yang hanya dihantar selepas log masuk berjaya.
+</div>
+
+<div class="trk trk-b" markdown="1">
+
+**23 jenis isyarat**, sama seperti `pelan.json`, imbasan aktif ≈ 55 saat. Bilangan Tinggi **sama** (7). Perubahan utama: lebih banyak contoh `Session Management Response Identified`, termasuk pada `/admin`.
+</div>
+
+Jadi, dalam app lab ini imbasan berautentikasi **tidak** menemui vulnerability baharu: halaman `/admin` hanya memaparkan teks, tanpa borang atau parameter untuk diserang. Pengajaran sebenar makmal ini ialah **ujian `stats.auth.success`**: tanpanya anda tidak dapat membezakan "tiada vulnerability di sebalik log masuk" daripada "ZAP tidak pernah log masuk". Dalam app sebenar, sebahagian besar fungsi berada di sebalik log masuk, dan perbezaannya jauh lebih besar.
+
+Bilangan anda mungkin berbeza sedikit. Bandingkan dengan `pelan.json` anda sendiri, bukan dengan nombor di atas.
+
+</details>
+
+### Makmal 5.8B: tetapan imbasan
+
+Buka `zap-plan-tetapan.yaml`. Nilai bertanda `UBAH` mengawal imbasan aktif:
+
+| Tetapan | Pilihan | Kesan |
+|---|---|---|
+| `defaultStrength` | Low, Medium, High, Insane | Bilangan muatan serangan yang dicuba bagi setiap peraturan. Lebih tinggi: lebih teliti, lebih lama, lebih banyak permintaan |
+| `defaultThreshold` | Low, Medium, High | Kepekaan melaporkan. Low: lebih banyak isyarat (termasuk positif palsu); High: hanya yang paling yakin |
+| `threadPerHost` | nombor | Permintaan serentak ke app. Lebih tinggi: lebih pantas, tetapi membebankan app dan boleh menghasilkan positif palsu berasaskan masa |
+| `maxScanDurationInMins` | minit | Had masa keseluruhan. Imbasan berhenti walaupun belum selesai |
+| `excludePaths` | regex URL | URL yang tidak disentuh langsung, contohnya `/logout` (memutuskan sesi) atau `/delete` (memadam data) |
+
+Jalankan tiga kali, dengan app baharu setiap kali (`docker rm -f kedai` dan `docker run` Makmal 5.1). Selepas setiap larian, simpan salinan laporan dan kira entri buku pelawat:
+
+```bash
+cp zap-plan-tetapan.yaml zap-hasil/
+zap zap.sh -cmd -autorun /zap/wrk/zap-plan-tetapan.yaml | grep "time taken"
+python3 ringkas-zap.py zap-hasil/tetapan.json | tail -2
+docker run --rm --network dast curlimages/curl -s http://kedai:8080/guestbook | grep -o "<li" | wc -l
+```
+
+1. **Low**: jalankan fail seperti asal (`defaultStrength: Low`). Salin hasil: `cp zap-hasil/tetapan.json zap-hasil/tetapan-low.json`.
+2. **High**: tukar `defaultStrength: High` dan `defaultThreshold: Low`, jalankan semula. Salin ke `tetapan-high.json`.
+3. **Kecualikan buku pelawat**: kembalikan `defaultStrength: Medium` dan `defaultThreshold: Medium`, buang tanda `#` pada dua baris `excludePaths`, jalankan semula. Salin ke `tetapan-kecuali.json`.
+
+Ingat: `zap-plan-tetapan.yaml` mesti disalin semula ke `zap-hasil/` selepas setiap perubahan.
+
+Bandingkan masa (`activeScan finished, time taken`), bilangan isyarat Tinggi, dan entri buku pelawat. Isyarat Tinggi mana yang hilang pada Low? Apa yang anda korbankan dengan mengecualikan buku pelawat?
+
+<details>
+<summary>Jawapan (hasil ujian kami)</summary>
+
+Dalam ujian kami (Docker pada Linux, 4 CPU, `threadPerHost: 2`):
+
+| Larian | Trek A: masa, jenis, Tinggi, entri buku pelawat | Trek B: masa, jenis, Tinggi, entri buku pelawat |
+|---|---|---|
+| Makmal 5.3 (`pelan.json`, Medium) | 0:39, 24, 9, ≈ 430 | 0:51, 23, 7, ≈ 410 |
+| 1. Low | 1:19, 23, **8**, ≈ 260 | 1:07, 23, 7, ≈ 250 |
+| 2. High, ambang Low | 1:19, 24, 9, ≈ 580 | 1:13, 23, 7, ≈ 580 |
+| 3. Medium, kecualikan buku pelawat | 1:09, 23, **8**, **1** | 1:03, 20, **6**, **1** |
+
+Apa yang kami perhatikan:
+
+- **Low** menghantar kira-kira separuh muatan (entri buku pelawat ≈ 260 berbanding ≈ 580 pada High). Trek A terlepas `SQL Injection - SQLite` pada `/search`: muatan yang diperlukan tidak dicuba pada kekuatan Low. Trek B tidak terlepas apa-apa isyarat Tinggi dalam ujian kami.
+- **High** tidak menemui apa-apa yang baharu dalam app kecil ini, tetapi menulis dua kali ganda data sampah ke buku pelawat. Ambang Low juga tidak menambah isyarat.
+- **Masa** hampir sama antara Low dan High di sini. Yang lebih mempengaruhi masa ialah `threadPerHost`: pelan Makmal 5.3 tidak menetapkannya, jadi ZAP menggunakan nilai lalai yang lebih tinggi dan selesai lebih cepat walaupun pada kekuatan Medium. Dalam app besar, kekuatan juga memberi kesan besar kepada masa.
+- **Kecualikan buku pelawat** memastikan tiada data ditulis (hanya entri asal kekal), tetapi anda **kehilangan** `Cross Site Scripting (Persistent)`, vulnerability yang hanya wujud di `/guestbook`. Pada Trek B, isyarat CSRF dan `Big Redirect Detected` pada borang itu juga hilang. Mengecualikan URL bermakna URL itu **tidak diuji langsung**, jadi kecualikan hanya URL yang benar-benar merosakkan (padam data, log keluar, hantar e-mel), dan uji URL itu dengan cara lain.
+
+Bilangan dan masa anda akan berbeza mengikut laptop. Yang penting ialah arah perubahan antara tiga larian.
+
+</details>
+
+### Makmal 5.8C: simpan keputusan positif palsu dalam pelan
+
+Dalam Makmal 5.3 anda menemui isyarat yang kemungkinan besar positif palsu. Menandanya secara manual dalam UI ZAP setiap kali tidak praktikal, terutamanya dalam CI. Job `alertFilter` dalam Automation Framework menyimpan keputusan itu **dalam pelan**, bersama komen yang menerangkan kenapa, supaya ia boleh disemak dalam git seperti kod.
+
+Buka `zap-plan-tapis.yaml` dan baca job `alertFilter` pada permulaan:
+
+- `ruleId: 90037` (Remote OS Command Injection, Time Based) ditanda `False Positive` pada semua URL **kecuali** `/ping`. Regex `http://kedai:8080/(?!ping).*` menggunakan *negative lookahead*: ia sepadan dengan apa sahaja selepas `/` yang tidak bermula dengan `ping`. Isyarat sebenar pada `/ping` kekal.
+- `ruleId: 30002` (Format String Error) ditanda `False Positive` pada `/redirect` sahaja.
+- Setiap penapis ada `context: kedai`. Ini penting: penapis **tanpa** `context` ialah penapis global yang disimpan dalam volume `zap-home` dan akan diam-diam menapis **semua** imbasan seterusnya, termasuk Makmal 5.3. `deleteGlobalAlerts: true` membuang penapis global lama jika ada.
+
+```bash
+cp zap-plan-tapis.yaml zap-hasil/
+zap zap.sh -cmd -autorun /zap/wrk/zap-plan-tapis.yaml | grep "time taken"
+python3 ringkas-zap.py zap-hasil/tapis.json
+```
+
+`ringkas-zap.py` yang dikemas kini tidak mengira isyarat yang ditanda positif palsu, dan menyenaraikannya pada baris terakhir. Dalam `tapis.html`, isyarat itu masih kelihatan dengan keyakinan **False Positive**, jadi keputusan anda kekal boleh diaudit.
+
+<details>
+<summary>Jawapan (hasil ujian kami)</summary>
+
+Dalam ujian kami:
+
+<div class="trk trk-a" markdown="1">
+
+`Format String Error` pada `/redirect` disenaraikan sebagai positif palsu dan tidak dikira: **23 jenis, Tinggi 9, Sederhana 3** (berbanding 24, 9, 4 dalam `pelan.json`). Isyarat Time Based dalam ujian kami hanya muncul pada `/ping`, jadi penapis `90037` tidak menanda apa-apa; ia kekal dalam pelan sebagai perlindungan jika isyarat palsu muncul pada larian lain.
+</div>
+
+<div class="trk trk-b" markdown="1">
+
+Isyarat `Remote OS Command Injection (Time Based)` pada URL selain `/ping` ditanda positif palsu. Isyarat sebenar pada `/ping` **kekal** sebagai Tinggi: **23 jenis, Tinggi 7, Sederhana 3**.
+</div>
+
+Perhatikan juga: bilangan isyarat Time Based palsu **berubah antara larian** (dalam ujian kami, antara 0 dan 4 URL tambahan pada Trek B), kerana ia bergantung pada berapa perlahan app semasa diserang. Inilah sebabnya penapis dalam pelan lebih baik daripada menanda secara manual: ia menangkap isyarat palsu itu setiap kali, di mana pun ia muncul, tanpa menyembunyikan `/ping`.
+
+</details>
+
+> **Peraturan menanda positif palsu.** Sahkan dahulu secara manual (contohnya cuba muatan sendiri dengan `curl`), tulis **sebab** dalam komen, dan hadkan penapis sesempit mungkin (peraturan + URL). Penapis yang terlalu luas, seperti semua `90037` pada semua URL, akan menyembunyikan vulnerability sebenar pada `/ping`.
+
+Hentikan: `docker rm -f kedai`.
+
 ## Senarai semak Modul 5
 
 - [ ] Saya menjalankan baseline, imbasan aktif (pelan) dan (Trek A) imbasan API, dan tahu apa yang setiap satu temui
@@ -634,6 +795,7 @@ Pendekatan yang praktikal: mulakan dengan beberapa peraturan penting sebagai FAI
 - [ ] Saya boleh menggagalkan pipeline melalui exit code dan fail konfigurasi ZAP
 - [ ] Saya faham bahawa DAST hanya menguji apa yang ia jumpa
 - [ ] Saya boleh menerangkan beza SAST, IAST dan DAST, dan di mana IAST duduk dalam pipeline
+- [ ] (Pilihan, Makmal 5.8) Saya boleh mengesahkan imbasan berautentikasi benar-benar log masuk, melaraskan tetapan imbasan aktif, dan menanda positif palsu dalam pelan
 
 ## Rujukan
 

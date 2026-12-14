@@ -1,0 +1,68 @@
+# Makmal 5.8C: tandakan positif palsu yang sudah disahkan, terus dalam pelan.
+# Sama dengan zap-plan.yaml (Makmal 5.3), ditambah job alertFilter pada permulaan.
+# Guna dari ~/devsecops-lab (selepas `source alat.sh`):
+#   cp zap-plan-tapis.yaml zap-hasil/ && zap zap.sh -cmd -autorun /zap/wrk/zap-plan-tapis.yaml
+env:
+  contexts:
+    - name: kedai
+      urls:
+        - http://kedai:8080
+      includePaths:
+        - http://kedai:8080.*
+  parameters:
+    failOnError: false
+    progressToStdout: true
+jobs:
+  # alertFilter mesti diletakkan sebelum imbasan supaya ia berkuat kuasa pada isyarat yang dijana selepasnya.
+  # Setiap penapis diikat pada konteks "kedai". Penapis tanpa context ialah penapis global yang disimpan
+  # dalam volume zap-home dan akan menjejaskan semua imbasan seterusnya.
+  - type: alertFilter
+    parameters:
+      deleteGlobalAlerts: true          # buang penapis global lama, jika ada
+    alertFilters:
+      # Command injection berasaskan masa: muatan "sleep" memperlahankan app, dan ZAP tersalah anggap
+      # respons perlahan sebagai bukti. Ia sebenar hanya pada /ping; tandakan URL lain sebagai positif palsu.
+      - ruleId: 90037
+        context: kedai                    # penapis konteks: tidak disimpan kekal dalam zap-home
+        ruleName: Remote OS Command Injection (Time Based)
+        newRisk: False Positive
+        url: http://kedai:8080/(?!ping).*
+        urlRegex: true
+      # Format String Error pada /redirect (Trek A): ralat datang daripada URL redirect yang rosak,
+      # bukan daripada fungsi format string. Disahkan secara manual sebelum ditanda.
+      - ruleId: 30002
+        context: kedai
+        ruleName: Format String Error
+        newRisk: False Positive
+        url: http://kedai:8080/redirect.*
+        urlRegex: true
+  - type: spider
+    parameters:
+      context: kedai
+      maxDuration: 1
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 1
+  - type: activeScan
+    parameters:
+      context: kedai
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: 4
+    policyDefinition:
+      defaultStrength: Medium
+      defaultThreshold: Medium
+      rules:
+        - id: 40026
+          name: Cross Site Scripting (DOM Based)
+          threshold: "Off"
+          strength: Default
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: tapis.json
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: tapis.html
