@@ -24,6 +24,22 @@ Dalam modul ini anda akan:
 | 12:00 – 12:35 | Makmal 6.4: kerasnya pipeline |
 | 12:35 – 1:00 | Makmal 6.5: uji pintu dan semakan |
 
+## Fail yang anda sediakan dalam modul ini
+
+Semua fail berada dalam repo lab anda, `~/devsecops-lab`. Setiap makmal di bawah memberi langkah bernombor untuk setiap fail: **di mana**, **apa isinya**, **kenapa**, dan **cara mengesahkan** sebelum anda teruskan.
+
+| # | Fail | Lokasi | Makmal | Masuk git? |
+|---|---|---|---|---|
+| 1 | Fail modul: `keselamatan.yml`, `gitlab-ci.yml`, `laravel-hash.patch` | akar repo (ditarik daripada repo instruktur) | 6.1 Langkah 1 | ya (sudah dijejaki) |
+| 2 | `.gitignore` (tambah baris) | akar repo | 6.1 Langkah 2 | ya |
+| 3 | `gitleaks-baseline.json` (dari Modul 1) | akar repo | 6.1 Langkah 3 | ya |
+| 4 | `.trivyignore` (Trek A sahaja) | akar repo | 6.1 Langkah 4 | ya |
+| 5 | `cosign.key` dan `cosign.pub` | akar repo | 6.2 Langkah 2 | `cosign.key` **tidak sekali-kali**; `cosign.pub` boleh |
+| 6 | `.github/workflows/keselamatan.yml` (GitHub) atau `.gitlab-ci.yml` (GitLab) | dalam repo | 6.3 Langkah 1 | ya |
+| 7 | Pembaikan Semgrep: `aspnet-app/Program.cs` (Trek A) atau `laravel-app/...` (Trek B) | dalam folder app | 6.3 Langkah 3 | ya |
+| 8 | `.github/CODEOWNERS` (GitHub sahaja) | `.github/` | 6.4 | ya |
+| 9 | Fail secret palsu untuk ujian | folder app, cawangan `uji-pintu` | 6.5 | dibuang semula |
+
 ---
 
 ## Teori ringkas
@@ -83,9 +99,42 @@ Klik setiap peringkat untuk melihat alat, arahan, syarat gagal dan masa yang kam
 
 ## Makmal 6.1: Sediakan repo dan pembolehubah
 
-**Tujuan.** Menghantar repo lab anda ke platform CI dengan fail yang diperlukan pipeline.
+**Tujuan.** Menyediakan fail yang pipeline perlukan dalam repo lab anda, kemudian menghantar repo itu ke platform CI.
 
-Pertama, pastikan fail yang pipeline perlukan dalam git, dan fail yang tidak patut masuk, diabaikan:
+Semua arahan dalam modul ini dijalankan dari akar repo lab:
+
+```bash
+cd ~/devsecops-lab
+source alat.sh
+```
+
+### 6.1 Langkah 1: tarik fail modul daripada repo instruktur
+
+**Apa.** Tiga fail Modul 6 ada dalam repo lab instruktur: `keselamatan.yml` (pipeline GitHub Actions), `gitlab-ci.yml` (pipeline GitLab CI) dan `laravel-hash.patch` (tampalan bcrypt Trek B, Makmal 6.3). Tarik ke dalam repo anda; tiada salinan dari `~/um-devsecops`.
+
+```bash
+R=$(git remote | grep -qx upstream && echo upstream || echo origin)
+echo "repo instruktur: $R"
+git pull --no-rebase --no-edit $R main
+```
+
+**Kenapa.** Fail yang anda salin dengan tangan dari pelayar mudah rosak (inden YAML hilang, baris terpotong). `git pull` memberi fail yang sama bait demi bait seperti yang kami uji.
+
+**Sahkan.**
+
+```bash
+ls keselamatan.yml gitlab-ci.yml laravel-hash.patch
+```
+
+Ketiga-tiga nama mesti dipaparkan tanpa `No such file`.
+
+- **`untracked working tree files would be overwritten by merge`**: anda pernah menyalin salah satu fail ini sendiri. Alihkan salinan lama, kemudian ulang `git pull`: `mkdir -p ~/modul6-lama && mv keselamatan.yml gitlab-ci.yml laravel-hash.patch ~/modul6-lama/ 2>/dev/null`
+- **`Your local changes ... would be overwritten`**: simpan perubahan anda dahulu (`git stash`), ulang `git pull`, kemudian `git stash pop`.
+- **Folder `~/devsecops-lab` tiada**: berhenti dan beritahu instruktur. Jangan klon semula repo lab.
+
+### 6.1 Langkah 2: `.gitignore`: fail yang tidak boleh masuk git
+
+**Apa.** Tambah lima corak di hujung `.gitignore` (fail ini sudah ada; `>>` menambah, bukan menulis ganti). Jalankan **sekali** sahaja:
 
 ```bash
 cat >> .gitignore <<'EOF'
@@ -93,47 +142,107 @@ zap-hasil/
 *.sarif
 sbom*.json
 cosign.key
+/cosign
 EOF
-git add .gitignore gitleaks-baseline.json .trivyignore 2>/dev/null
-git status --short
 ```
 
-`gitleaks-baseline.json` (Modul 1) dan `.trivyignore` (Modul 3, Trek A) perlu ada dalam repo supaya pipeline menggunakannya. **`cosign.key` tidak boleh masuk git**: ia kunci peribadi anda.
+**Kenapa.** Dalam Langkah 5 anda menjalankan `git add -A`, yang menambah **semua** fail. `cosign.key` (Makmal 6.2) ialah kunci peribadi anda: jika ia masuk git, sesiapa yang membaca repo boleh menandatangani imej sebagai anda. `zap-hasil/`, `*.sarif` dan `sbom*.json` ialah output imbasan yang dijana semula setiap kali, dan `/cosign` ialah binari yang dimuat turun dalam Makmal 6.2.
 
-<div class="ci ci-gh" markdown="1">
+**Sahkan.**
 
-Cipta repo baharu di GitHub (UI: **New repository**, jangan tambah README). Kemudian, dari folder repo:
+```bash
+tail -5 .gitignore
+git check-ignore -v cosign.key cosign sbom.cdx.json zap-hasil/pelan.json
+```
+
+`git check-ignore` mesti mencetak **empat** baris, satu untuk setiap nama, bersama baris `.gitignore` yang mengabaikannya. Fail itu belum perlu wujud. Jika `tail` menunjukkan corak yang sama dua kali (anda menjalankan blok itu dua kali), tidak mengapa, tetapi anda boleh membuang pendua dengan `nano .gitignore`.
+
+### 6.1 Langkah 3: `gitleaks-baseline.json`: secret lama yang sudah diterima
+
+**Apa.** Fail baseline yang anda jana dalam [Makmal 1.6](../modul-1-secret/README.md#makmal-1-6-baiki-baseline-dan-tindak-balas) (Langkah 3: baseline). Ia menyenaraikan secret lama dalam sejarah git yang sudah diputar, supaya pintu Gitleaks hanya gagal untuk secret **baharu**.
+
+**Kenapa.** Pipeline mengimbas seluruh sejarah git. Tanpa baseline, job Gitleaks gagal pada secret lama makmal yang memang sengaja ada dalam sejarah, dan pintu itu tidak berguna.
+
+**Sahkan.**
+
+```bash
+ls -l gitleaks-baseline.json
+gitleaks git . --no-banner --baseline-path gitleaks-baseline.json -l error; echo "exit=$?"
+```
+
+`exit=0` bermakna baseline masih sepadan dengan sejarah anda. Jika fail tiada, atau `exit=1` hanya kerana secret lama makmal (bukan secret yang anda tambah sendiri), jana semula baseline seperti dalam Modul 1, kemudian ulang arahan semakan:
+
+```bash
+gitleaks git . --no-banner -f json -r gitleaks-baseline.json -l error
+```
+
+### 6.1 Langkah 4: `.trivyignore` (Trek A sahaja): risiko yang diterima
+
+<div class="trk trk-a" markdown="1">
+
+**Apa.** Satu baris yang menerima CVE-2025-6965 (`SQLitePCLRaw.lib.e_sqlite3`, tiada versi dibaiki) sehingga tarikh luput, sama seperti [Makmal 3.4](../modul-3-sca/README.md#makmal-3-4-bila-tiada-versi-yang-dibaiki). Makmal 3.4 membuang fail ini pada akhirnya (`rm -f .trivyignore`), jadi cipta semula:
+
+```bash
+echo "CVE-2025-6965 exp:2027-01-31" > .trivyignore
+```
+
+**Kenapa.** Job SCA dalam pipeline (`trivy fs ... --exit-code 1`) membaca `.trivyignore` di akar repo. Tanpanya, job SCA gagal pada CVE yang tiada pembaikan. Selepas tarikh luput, CVE itu muncul semula dan pipeline gagal: itulah yang memaksa semakan semula.
+
+**Sahkan.**
+
+```bash
+trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 aspnet-app > /dev/null; echo "exit=$?"
+```
+
+`exit=0` bermakna pintu SCA akan lulus. Jika `exit=1`, jalankan tanpa `> /dev/null` dan lihat CVE yang masih tinggal: baiki pakej itu seperti dalam Modul 3.
+
+</div>
+
+<div class="trk trk-b" markdown="1">
+
+Trek B tidak memerlukan `.trivyignore`: semua vulnerability pakej dibaiki dalam Modul 3. Sahkan:
+
+```bash
+trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 laravel-app > /dev/null; echo "exit=$?"
+```
+
+`exit=0` bermakna pintu SCA akan lulus. Jika `exit=1`, jalankan tanpa `> /dev/null` dan lihat CVE yang masih tinggal: kemas kini pakej itu seperti dalam Modul 3.
+
+</div>
+
+### 6.1 Langkah 5: commit dan hantar ke platform CI
+
+**Semak dahulu apa yang akan masuk git:**
 
 ```bash
 git add -A
+git status --short
+```
+
+Senarai mesti mengandungi `.gitignore`, `gitleaks-baseline.json`, `.trivyignore` (Trek A) dan perubahan kod Modul 1 hingga 5. Ia **tidak boleh** mengandungi `cosign.key`, `.env`, `zap-hasil/` atau `sbom.cdx.json`. Jika ada, keluarkan dengan `git restore --staged <fail>` dan semak semula Langkah 2.
+
+<div class="ci ci-gh" markdown="1">
+
+**Commit dan tolak ke GitHub.** Cipta repo baharu di GitHub (UI: **New repository**, nama `devsecops-lab`, jangan tambah README). Kemudian, dari `~/devsecops-lab`:
+
+```bash
 git commit -m "Pembaikan keselamatan Modul 1 hingga 5"
 git remote rename origin upstream 2>/dev/null   # origin lama menunjuk ke repo instruktur (baca sahaja)
 git remote add origin https://github.com/NAMA_ANDA/devsecops-lab.git
 git push -u origin main
 ```
 
+**Sahkan.** `git remote -v` menunjukkan `origin` ke repo GitHub **anda** dan `upstream` ke repo instruktur. Muat semula halaman repo di GitHub: fail `keselamatan.yml`, `.gitignore` dan `gitleaks-baseline.json` mesti kelihatan di akar.
+
 > **Jika GitHub menyekat push** kerana mengesan secret (push protection), baca mesej itu: ia menunjuk fail dan baris. Semua secret dalam repo ini palsu dan direka supaya tidak menyerupai format token sebenar, jadi ini sepatutnya tidak berlaku; jika ia berlaku, jangan bypass tanpa membaca apa yang ditemui.
-
-Dalam GitHub: **Settings → Secrets and variables → Actions**. Tambah:
-
-| Jenis | Nama | Nilai |
-|---|---|---|
-| Variable | `APP_DIR` | `aspnet-app` atau `laravel-app` |
-| Variable | `HARBOR_USER` | `robot$pesertaNN+ci` |
-| Variable | `HARBOR_PROJECT` | `pesertaNN` |
-| Secret | `HARBOR_PASSWORD` | rahsia robot (Modul 4.6) |
-| Secret | `HARBOR_CA` | seluruh kandungan `ca.crt` |
-| Secret | `COSIGN_PRIVATE_KEY` | kandungan `cosign.key` (dari Makmal 6.2) |
-| Secret | `COSIGN_PASSWORD` | kata laluan kunci cosign |
 
 </div>
 
 <div class="ci ci-gl" markdown="1">
 
-Instruktur sudah mencipta projek kosong `pesertaNN/devsecops-lab` untuk anda di `https://gitlab.lab.test:8929` (log masuk sebagai `pesertaNN`, kata laluan daripada instruktur). Dari folder repo:
+**Commit dan tolak ke GitLab.** Instruktur sudah mencipta projek kosong `pesertaNN/devsecops-lab` untuk anda di `https://gitlab.lab.test:8929` (log masuk sebagai `pesertaNN`, kata laluan daripada instruktur). Dari `~/devsecops-lab`:
 
 ```bash
-git add -A
 git commit -m "Pembaikan keselamatan Modul 1 hingga 5"
 git remote -v
 git push gitlab main
@@ -141,21 +250,53 @@ git push gitlab main
 
 `git remote -v` mesti menunjukkan remote `gitlab` (daripada Persediaan 4d). Jika tiada, tambah dahulu: `git remote rename origin upstream` dan `git remote add gitlab https://gitlab.lab.test:8929/pesertaNN/devsecops-lab.git`, kemudian `git push -u gitlab main`. Jangan tolak ke `upstream` atau `origin` yang menunjuk ke GitHub instruktur: ia memberi `Invalid username or token`. Git meminta nama pengguna dan kata laluan GitLab anda. Jika `git` memberi ralat sijil (`SSL certificate problem`), CA lab belum dipercayai dalam terminal Ubuntu: ulang Persediaan 4b.
 
-Dalam GitLab: **Settings → CI/CD → Variables**. Tambah satu demi satu:
+**Sahkan.** Buka projek anda di GitLab dan muat semula: fail `gitlab-ci.yml`, `.gitignore` dan `gitleaks-baseline.json` mesti kelihatan di akar. (Pipeline ringkas Makmal 2.8 mungkin berjalan sekali lagi: biarkan.)
 
-| Nama | Nilai | Jenis dan bendera |
-|---|---|---|
-| `APP_DIR` | `aspnet-app` atau `laravel-app` | Variable |
-| `HARBOR_USER` | `robot$pesertaNN+ci` | Variable; **nyahpilih "Expand variable reference"** (lihat amaran di bawah) |
-| `HARBOR_PROJECT` | `pesertaNN` | Variable |
-| `HARBOR_PASSWORD` | rahsia robot (Modul 4.6) | Variable; **Masked**, **Protected** |
-| `HARBOR_CA` | seluruh kandungan `ca.crt` | **File** |
-| `COSIGN_PRIVATE_KEY` | kandungan `cosign.key` (dari Makmal 6.2) | **File**; **Protected** |
-| `COSIGN_PASSWORD` | kata laluan kunci cosign | Variable; **Masked**, **Protected** |
+</div>
+
+### 6.1 Langkah 6: pembolehubah dan secret
+
+<div class="ci ci-gh" markdown="1">
+
+**Di mana.** Di GitHub, dalam repo anda: **Settings → Secrets and variables → Actions**. Tab **Variables** untuk nilai biasa, tab **Secrets** untuk nilai rahsia. Klik **New repository variable** atau **New repository secret** bagi setiap baris:
+
+| Tab | Nama | Nilai | Dari mana |
+|---|---|---|---|
+| Variables | `APP_DIR` | `aspnet-app` (Trek A) atau `laravel-app` (Trek B) | trek anda |
+| Variables | `HARBOR_USER` | `robot$pesertaNN+ci` | [Makmal 4.6](../modul-4-container-iac/README.md#makmal-4-6-robot-account-untuk-ci) |
+| Variables | `HARBOR_PROJECT` | `pesertaNN` | nombor peserta anda |
+| Secrets | `HARBOR_PASSWORD` | rahsia robot | Makmal 4.6 (pengurus kata laluan anda) |
+| Secrets | `HARBOR_CA` | seluruh kandungan `ca.crt`, termasuk baris `BEGIN` dan `END` | `cat ~/um-devsecops/devsecops-tutorial/00-persediaan/ca.crt` |
+| Secrets | `COSIGN_PRIVATE_KEY` | kandungan `cosign.key` | tambah dalam **Makmal 6.2 Langkah 6** |
+| Secrets | `COSIGN_PASSWORD` | kata laluan kunci cosign | tambah dalam **Makmal 6.2 Langkah 6** |
+
+**Kenapa.** Pipeline membaca nilai ini melalui `${{ vars.NAMA }}` dan `${{ secrets.NAMA }}`. Secret tidak pernah ditulis dalam fail pipeline, dan GitHub menyembunyikannya (`***`) dalam log.
+
+**Sahkan.** Tab **Variables** menyenaraikan 3 nama dan tab **Secrets** menyenaraikan 2 nama (`HARBOR_PASSWORD`, `HARBOR_CA`). Nilai secret tidak boleh dilihat semula selepas disimpan: itu normal. Nama mesti dieja **tepat** (huruf besar).
+
+</div>
+
+<div class="ci ci-gl" markdown="1">
+
+**Di mana.** Di GitLab, dalam projek anda: **Settings → CI/CD → Variables → Add variable**. Tambah satu demi satu; pilih **Type**, tandakan bendera seperti dalam jadual, isi **Key** dan **Value**:
+
+| Key | Value | Type dan bendera | Dari mana |
+|---|---|---|---|
+| `APP_DIR` | `aspnet-app` atau `laravel-app` | Variable | trek anda |
+| `HARBOR_USER` | `robot$pesertaNN+ci` | Variable; **nyahpilih "Expand variable reference"** (lihat amaran di bawah) | [Makmal 4.6](../modul-4-container-iac/README.md#makmal-4-6-robot-account-untuk-ci) |
+| `HARBOR_PROJECT` | `pesertaNN` | Variable | nombor peserta anda |
+| `HARBOR_PASSWORD` | rahsia robot | Variable; **Masked**, **Protected** | Makmal 4.6 (pengurus kata laluan anda) |
+| `HARBOR_CA` | seluruh kandungan `ca.crt`, termasuk baris `BEGIN` dan `END` | **File** | `cat ~/um-devsecops/devsecops-tutorial/00-persediaan/ca.crt` |
+| `COSIGN_PRIVATE_KEY` | kandungan `cosign.key` | **File**; **Protected** | tambah dalam **Makmal 6.2 Langkah 6** |
+| `COSIGN_PASSWORD` | kata laluan kunci cosign | Variable; **Masked**, **Protected** | tambah dalam **Makmal 6.2 Langkah 6** |
 
 > **Amaran: GitLab mengembangkan `$` dalam nilai pembolehubah.** `robot$pesertaNN+ci` dibaca sebagai `robot` + pembolehubah `pesertaNN` (kosong) + `+ci`, jadi `docker login` gagal dengan `unauthorized`. Nyahpilih **Expand variable reference** pada `HARBOR_USER` (dalam API, `raw=true`).
 >
 > **Protected** bermakna pembolehubah hanya diberi kepada pipeline pada cawangan atau tag yang dilindungi. Pastikan `main` ialah cawangan dilindungi (Settings → Repository → Protected branches); pipeline pada cawangan lain, termasuk merge request daripada cawangan biasa, tidak akan menerima secret ini. Itulah yang kita mahu.
+
+**Kenapa jenis File.** Untuk pembolehubah jenis **File**, GitLab menulis nilai ke fail sementara dan memberi job **laluan** fail itu. Pipeline menggunakannya terus sebagai laluan: `SSL_CERT_FILE: $HARBOR_CA` dan `cosign sign --key "$COSIGN_PRIVATE_KEY"`.
+
+**Sahkan.** Senarai Variables menunjukkan 5 baris setakat ini. Lajur **Type** menunjukkan `File` untuk `HARBOR_CA`; `HARBOR_PASSWORD` bertanda Masked dan Protected.
 
 **Runner.** Pipeline ini memerlukan runner jenis Docker yang boleh mencapai `harbor.lab.test` dan memasang soket Docker (`/var/run/docker.sock`) supaya job `imej` boleh membina imej. Instruktur sudah menyediakan satu runner untuk semua projek (runner peringkat instance, tiga job serentak). Dengan sepuluh peserta, job anda mungkin menunggu giliran beberapa minit apabila ramai menolak serentak: tunggu, jangan tolak berulang kali. Soket Docker memberi job kuasa penuh ke atas Docker hos, jadi susunan ini wajar untuk makmal sahaja; Makmal 6.4 membincangkannya.
 
@@ -167,26 +308,32 @@ Dalam GitLab: **Settings → CI/CD → Variables**. Tambah satu demi satu:
 
 **Tujuan.** Faham tandatangan sebelum mengautomasikannya.
 
-Pasang cosign (versi dikunci, disahkan dengan checksum):
+### 6.2 Langkah 1: pasang cosign
+
+Pasang cosign (versi dikunci, disahkan dengan checksum). Binari dimuat turun ke folder semasa, dipasang ke `/usr/local/bin`, kemudian salinan dalam repo dibuang:
 
 ```bash
 curl -fsSL -o cosign https://github.com/sigstore/cosign/releases/download/v3.1.4/cosign-linux-amd64
 echo "424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa  cosign" | sha256sum -c -
-sudo install -m 0755 cosign /usr/local/bin/cosign
+sudo install -m 0755 cosign /usr/local/bin/cosign && rm cosign
 cosign version | grep GitVersion
 ```
+
+**Sahkan.** Baris terakhir mesti `GitVersion:    v3.1.4`.
 
 > Jika muat turun daripada GitHub gagal (kami pernah melihat ralat 504 pada fail release), ambil binari yang sama daripada imej cosign, yang dikunci pada digest. Ini juga cara pipeline GitLab dalam Makmal 6.3 mendapatkan cosign:
 >
 > ```bash
 > C=$(docker create ghcr.io/sigstore/cosign/cosign@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d)
 > docker cp "$C:/ko-app/cosign" ./cosign && docker rm "$C"
-> sudo install -m 0755 cosign /usr/local/bin/cosign
+> sudo install -m 0755 cosign /usr/local/bin/cosign && rm cosign
 > ```
 >
 > Binari ini bukan salinan bait-ke-bait fail release (checksumnya berbeza) tetapi versi yang sama, `v3.1.4`.
 
-Jana pasangan kunci (kata laluan kunci disimpan dalam pemboleh ubah untuk sesi ini; guna kata laluan anda sendiri):
+### 6.2 Langkah 2: jana pasangan kunci
+
+Dari akar repo `~/devsecops-lab`, jana pasangan kunci (kata laluan kunci disimpan dalam pemboleh ubah untuk sesi ini; guna kata laluan anda sendiri):
 
 ```bash
 export COSIGN_PASSWORD='kata-laluan-kunci-anda'
@@ -194,7 +341,11 @@ cosign generate-key-pair
 ls cosign.key cosign.pub
 ```
 
+**Sahkan.** Dua fail wujud, dan `git check-ignore cosign.key` mencetak `cosign.key` (diabaikan oleh git, Makmal 6.1 Langkah 2). Ingat kata laluan ini: anda memerlukannya lagi dalam Langkah 6. Jika terminal ditutup, tetapkan semula dengan `export COSIGN_PASSWORD=...` sebelum arahan `cosign sign` atau `cosign attest`.
+
 > Jika anda akan menggunakan GitLab dan menandakan `COSIGN_PASSWORD` sebagai **Masked**, kata laluan mesti sekurang-kurangnya 8 aksara tanpa aksara khas yang GitLab tidak benarkan dalam nilai bertopeng (huruf dan nombor sahaja ialah paling selamat).
+
+### 6.2 Langkah 3: tandatangani dan sahkan imej
 
 Tandatangani imej anda di Harbor. Tandatangan dibuat pada **digest** (kandungan tepat), bukan tag:
 
@@ -228,6 +379,8 @@ cosign verify --key cosign.pub $REF | head -c 300; echo
 
 > Bendera `--new-bundle-format=false --use-signing-config=false` memilih format tandatangan lama (tag `.sig`) yang boleh disahkan oleh Kyverno 1.19 dalam Modul 7.
 
+### 6.2 Langkah 4: uji imej tanpa tandatangan
+
 Kini uji **imej tanpa tandatangan**. Tandatangan melekat pada **digest**, jadi cipta imej yang **berbeza** (tambah satu label), tolak, dan cuba sahkan:
 
 <div class="trk trk-a" markdown="1">
@@ -254,6 +407,8 @@ D2=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' harbor.lab
 cosign verify --key cosign.pub harbor.lab.test/$P/$APP@$D2; echo "exit=$?"
 ```
 
+### 6.2 Langkah 5: lampirkan SBOM
+
 Lampirkan **SBOM** sebagai attestation dan sahkannya:
 
 ```bash
@@ -271,6 +426,42 @@ cosign tree $REF
 `cosign sign` menolak satu artifak tandatangan ke Harbor (dalam repositori yang sama), `cosign verify` mengesahkannya dengan kunci awam dan memulangkan `exit 0`. Untuk imej dengan digest berbeza yang tidak ditandatangani, `cosign verify` memulangkan `no signatures found` dan exit tidak sifar: ini yang akan digunakan oleh pintu admission dalam Modul 7. `cosign tree` memaparkan dua artifak yang melekat: tandatangan dan SBOM CycloneDX.
 </details>
 
+### 6.2 Langkah 6: simpan kunci cosign di platform CI
+
+**Apa.** Dua nilai yang pipeline perlukan untuk menandatangani imej: kunci peribadi `cosign.key` dan kata laluannya. Paparkan kunci (salin **semua** baris, termasuk baris `-----BEGIN ...` dan `-----END ...`):
+
+```bash
+cat cosign.key
+```
+
+<div class="ci ci-gh" markdown="1">
+
+Di GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**:
+
+| Nama | Nilai |
+|---|---|
+| `COSIGN_PRIVATE_KEY` | output `cat cosign.key` |
+| `COSIGN_PASSWORD` | kata laluan yang anda tetapkan dalam `COSIGN_PASSWORD` (Langkah 2) |
+
+**Sahkan.** Tab **Secrets** kini menyenaraikan 4 nama: `HARBOR_PASSWORD`, `HARBOR_CA`, `COSIGN_PRIVATE_KEY`, `COSIGN_PASSWORD`.
+
+</div>
+
+<div class="ci ci-gl" markdown="1">
+
+Di GitLab: **Settings → CI/CD → Variables → Add variable**:
+
+| Key | Value | Type dan bendera |
+|---|---|---|
+| `COSIGN_PRIVATE_KEY` | output `cat cosign.key` | **File**; **Protected** |
+| `COSIGN_PASSWORD` | kata laluan yang anda tetapkan dalam `COSIGN_PASSWORD` (Langkah 2) | Variable; **Masked**, **Protected** |
+
+**Sahkan.** Senarai Variables kini 7 baris. `COSIGN_PRIVATE_KEY` jenis `File`.
+
+</div>
+
+**Kenapa.** Kunci yang sama menandatangani secara setempat (makmal ini) dan dalam pipeline, jadi `cosign.pub` yang sama mengesahkan kedua-duanya, termasuk dalam pintu admission Modul 7. `cosign.key` kekal pada laptop anda dan dalam secret platform sahaja, **tidak** dalam git (Makmal 6.1 Langkah 2).
+
 ---
 
 ## Makmal 6.3: Jalankan pipeline
@@ -279,15 +470,33 @@ cosign tree $REF
 
 <div class="ci ci-gh" markdown="1">
 
-Simpan `keselamatan.yml` (bahagian **Fail modul**) sebagai `.github/workflows/keselamatan.yml`:
+**Langkah 1: letak fail pipeline di tempat yang GitHub baca.** GitHub hanya menjalankan workflow dalam folder `.github/workflows/`. Salinan `keselamatan.yml` di akar repo (Makmal 6.1 Langkah 1) hanyalah rujukan; ia tidak dijalankan.
 
 ```bash
 mkdir -p .github/workflows
-# salin kandungan keselamatan.yml ke .github/workflows/keselamatan.yml
-git add .github && git commit -m "Tambah pipeline keselamatan" && git push
+cp keselamatan.yml .github/workflows/keselamatan.yml
 ```
 
-Buka tab **Actions** di GitHub dan ikuti larian. Baca fail itu sambil menunggu. Dua job:
+**Sahkan.**
+
+```bash
+ls .github/workflows/
+diff keselamatan.yml .github/workflows/keselamatan.yml && echo "sama"
+```
+
+Output: `keselamatan.yml`, kemudian `sama`. Fail ini tidak perlu diubah: trek anda dipilih oleh pembolehubah `APP_DIR` (Makmal 6.1 Langkah 6), bukan dalam fail.
+
+**Langkah 2: commit dan tolak.**
+
+```bash
+git add .github/workflows/keselamatan.yml
+git commit -m "Tambah pipeline keselamatan"
+git push
+```
+
+**Sahkan.** Buka tab **Actions** di GitHub: larian bernama `keselamatan` muncul dalam beberapa saat. Jika tiada, semak bahawa fail berada tepat di `.github/workflows/` (bukan `.github/workflow/`) dan tab Actions tidak dimatikan dalam **Settings → Actions**.
+
+Ikuti larian itu, dan baca fail sambil menunggu. Dua job:
 
 - **`imbas`**: Gitleaks (sejarah, dengan baseline), Semgrep (`--severity ERROR --error`), Trivy fs (SCA) dan Trivy config (Dockerfile, `k8s/`, `terraform/`), semuanya sebagai pintu. Berjalan pada **push dan PR**.
 - **`imej`**: bina, imbas imej (gagal jika ada Critical), jana SBOM, tolak ke Harbor, **tunggu imbasan Harbor**, pasang cosign, tandatangani dan lampirkan SBOM. Berjalan pada **push sahaja** kerana ia memerlukan secret.
@@ -310,14 +519,34 @@ Soalan:
 
 <div class="ci ci-gl" markdown="1">
 
-Simpan `gitlab-ci.yml` (bahagian **Fail modul**) sebagai `.gitlab-ci.yml` di akar repo, dan tolak. Fail ini **menggantikan** fail ringkas dengan satu job `sast` yang anda cipta dalam Makmal 2.8: job `sast` yang sama kini bersama tiga job imbasan lain dan job `imej`, dan pengecualian `--exclude Dockerfile` dibuang kerana Dockerfile sudah dibaiki dalam Modul 4.
+**Langkah 1: ganti fail pipeline Makmal 2.8.** GitLab hanya membaca `.gitlab-ci.yml` (bermula dengan titik) di akar repo. Salinan `gitlab-ci.yml` (tanpa titik, Makmal 6.1 Langkah 1) hanyalah rujukan. Salin ke atas fail ringkas dengan satu job `sast` yang anda cipta dalam Makmal 2.8:
 
 ```bash
-cp gitlab-ci.yml .gitlab-ci.yml   # atau simpan terus dengan nama itu
-git add .gitlab-ci.yml && git commit -m "Tambah pipeline keselamatan" && git push
+cp gitlab-ci.yml .gitlab-ci.yml
 ```
 
-Buka **Build → Pipelines** di GitLab dan ikuti larian. Baca fail itu sambil menunggu. Dua peringkat:
+Fail baharu mengandungi job `sast` yang sama, ditambah tiga job imbasan lain dan job `imej`. Pengecualian `--exclude Dockerfile` dibuang kerana Dockerfile sudah dibaiki dalam Modul 4. Nilai `APP_DIR: aspnet-app` dalam fail ialah lalai sahaja: pembolehubah projek `APP_DIR` (Makmal 6.1 Langkah 6) mengatasinya, jadi Trek B tidak perlu mengubah fail.
+
+**Sahkan.**
+
+```bash
+head -2 .gitlab-ci.yml
+grep -c "exclude Dockerfile" .gitlab-ci.yml
+```
+
+Baris pertama mesti `# Pipeline keselamatan untuk Kedai Bengkel (GitLab CI/CD).`, dan `grep -c` mesti mencetak `0`.
+
+**Langkah 2: commit dan tolak.**
+
+```bash
+git add .gitlab-ci.yml
+git commit -m "Tambah pipeline keselamatan"
+git push gitlab main
+```
+
+**Sahkan.** Buka **Build → Pipelines** di GitLab: pipeline baharu mempunyai **dua** peringkat, `imbas` (empat job) dan `imej`. Jika hanya ada satu job `sast`, fail lama Makmal 2.8 masih digunakan: ulang Langkah 1. Jika pipeline memaparkan ralat sintaks YAML, buka **Build → Pipeline editor** untuk melihat baris yang rosak.
+
+Ikuti larian itu, dan baca fail sambil menunggu. Dua peringkat:
 
 - **`imbas`**: empat job **selari**, setiap satu dalam imej alat dengan versi dikunci: `secret-detection` (Gitleaks, sejarah, dengan baseline), `sast` (Semgrep, `--severity ERROR --error`), `sca` (Trivy fs) dan `iac` (Trivy config untuk Dockerfile, `k8s/`, `terraform/`). Semuanya pintu. Berjalan pada **merge request dan pada `main`**.
 - **`imej`**: bina, imbas imej (gagal jika ada Critical), jana SBOM, tolak ke Harbor, **tunggu imbasan Harbor**, ambil cosign, tandatangani dan lampirkan SBOM. Berjalan pada **`main` sahaja**, selepas semua job `imbas` lulus.
@@ -338,46 +567,80 @@ Soalan:
 
 </div>
 
-### Jika pintu gagal pada kod anda
+### 6.3 Langkah 3: jika pintu gagal pada kod anda
 
-Ini normal dan sebahagian daripada pelajaran. Baca log dan baiki. Dua sebab biasa:
+Ini normal dan sebahagian daripada pelajaran. Klik job yang merah, baca log dan baiki. Dua sebab biasa:
 
 <div class="trk trk-a" markdown="1">
 
-**Semgrep** menanda dua temuan ERROR yang tinggal selepas pembaikan: `SCS0001` pada `Process.Start` (kod sudah selamat, tetapi peraturan menanda penggunaannya) dan `SCS0002` pada `Db.Exec` (SQL benih tetap). Terima kedua-duanya **dengan alasan** seperti dalam Modul 2.7:
+**Semgrep** menanda dua temuan ERROR yang tinggal selepas pembaikan: `SCS0001` pada `Process.Start` (kod sudah selamat, tetapi peraturan menanda penggunaannya) dan `SCS0002` pada `SqliteCommand` dalam fungsi `Exec` (SQL benih tetap). Terima kedua-duanya **dengan alasan** seperti dalam Modul 2.7, dengan komen `nosemgrep` pada baris **sebelum** kod yang ditanda dalam `aspnet-app/Program.cs`.
 
-```csharp
-// nosemgrep: gitlab.security_code_scan.SCS0001-1 -- hos disahkan dengan regex, hujah dihantar sebagai senarai
-using var p = Process.Start(psi)!;
+**Apa.** Dua arahan `sed` di bawah menyisipkan komen itu di tempat yang betul (anda juga boleh menaipnya sendiri dengan `nano aspnet-app/Program.cs`):
+
+```bash
+sed -i '/using var p = Process.Start(psi)!;/i\    // nosemgrep: gitlab.security_code_scan.SCS0001-1 -- hos disahkan dengan regex, hujah dihantar sebagai senarai' aspnet-app/Program.cs
+sed -i '/static void Exec(SqliteConnection conn, string sql)/,/ExecuteNonQuery/{/new SqliteCommand(sql, conn);/i\        // nosemgrep: gitlab.security_code_scan.SCS0002-1 -- SQL benih data tetap, tiada input pengguna
+}' aspnet-app/Program.cs
 ```
 
-```csharp
-// nosemgrep: gitlab.security_code_scan.SCS0002-1 -- SQL benih data tetap, tiada input pengguna
-using var cmd = new SqliteCommand(sql, conn);
+Jalankan **sekali** sahaja. Arahan kedua hanya menyentuh `SqliteCommand` dalam fungsi `Exec`; `SqliteCommand` dalam `/search` dan `/login` menggunakan parameter dan tidak perlu komen.
+
+**Sahkan.**
+
+```bash
+grep -n -A1 nosemgrep aspnet-app/Program.cs
+semgrep scan --quiet --config p/default --config p/gitlab --config p/phpcs-security-audit --severity ERROR --error aspnet-app; echo "exit=$?"
 ```
 
-(Letakkan komen di baris sebelum kod yang ditanda, dalam `Program.cs`.)
+`grep` mesti menunjukkan tepat **dua** komen, setiap satu diikuti baris `Process.Start` dan `new SqliteCommand(sql, conn)`. Jika ada komen berganda, buang pendua dengan `nano`. Arahan `semgrep` ialah arahan yang sama seperti job `sast`: `exit=0` bermakna job itu akan lulus.
 
 </div>
 
 <div class="trk trk-b" markdown="1">
 
-**Semgrep** menanda MD5 (`weak-crypto`, tiga lokasi) dan `exec-use` (`shell_exec`). MD5 untuk kata laluan ialah vulnerability **sebenar**: jangan tutup dengan `nosemgrep`. Terapkan tampalan bcrypt yang disediakan (`laravel-hash.patch`, **Fail modul**), ia menggantikan MD5 dengan `password_hash`/`password_verify` dalam seeder dan log masuk:
+**Semgrep** menanda MD5 (`weak-crypto`, tiga lokasi) dan `exec-use` (`shell_exec`).
+
+**Apa (1): tampalan bcrypt.** MD5 untuk kata laluan ialah vulnerability **sebenar**: jangan tutup dengan `nosemgrep`. Tampalan `laravel-hash.patch` (ditarik dalam Makmal 6.1 Langkah 1) menggantikan MD5 dengan `password_hash`/`password_verify` dalam seeder dan log masuk:
 
 ```bash
 git apply --check laravel-hash.patch && git apply laravel-hash.patch
+git diff --stat
 ```
 
-Tampalan ini mengandaikan tampalan SAST dan DAST (Modul 2 dan 5) sudah diterapkan. Untuk `exec-use`, kod sudah selamat (`escapeshellarg` dan regex), jadi terima dengan alasan:
+Tampalan ini mengandaikan pembaikan SAST Modul 2 (`laravel-web-baiki.php`) dan tampalan DAST Modul 5 (`laravel-dast.patch`) sudah ada; kami menguji urutan itu. Jika `git apply --check` gagal, semak `git diff --stat` dan pastikan kedua-duanya sudah diterapkan.
 
-```php
-// nosemgrep: php.lang.security.exec-use.exec-use -- hos disahkan dengan regex dan escapeshellarg
-$output = shell_exec('ping -c 1 ' . escapeshellarg($host) . ' 2>&1');
+**Apa (2): terima `exec-use` dengan alasan.** Kod sudah selamat (`escapeshellarg` dan regex), jadi tambah komen `nosemgrep` pada baris sebelum `shell_exec` dalam `laravel-app/routes/web.php` (atau taip sendiri dengan `nano`):
+
+```bash
+sed -i "/shell_exec('ping -c 1 '/i\    // nosemgrep: php.lang.security.exec-use.exec-use -- hos disahkan dengan regex dan escapeshellarg" laravel-app/routes/web.php
 ```
+
+Jalankan **sekali** sahaja.
+
+**Sahkan.**
+
+```bash
+grep -rn md5 laravel-app/routes laravel-app/database
+grep -n -A1 nosemgrep laravel-app/routes/web.php
+semgrep scan --quiet --config p/default --config p/gitlab --config p/phpcs-security-audit --severity ERROR --error laravel-app; echo "exit=$?"
+```
+
+`grep md5` tidak patut mencetak apa-apa. `grep nosemgrep` mesti menunjukkan **satu** komen diikuti baris `shell_exec`. Arahan `semgrep` ialah arahan yang sama seperti job `sast`: `exit=0` bermakna job itu akan lulus.
 
 </div>
 
-**Trivy** boleh gagal kerana pengecualian (`.trivyignore`) belum dalam repo, atau manifest `k8s/` masih asal: pembaikannya ada dalam Modul 7. Pipeline akan lulus sepenuhnya selepas Modul 7.
+**Tolak pembaikan.** Selepas `exit=0`:
+
+```bash
+git add -A
+git status --short
+git commit -m "Baiki temuan Semgrep untuk pipeline"
+git push
+```
+
+`git status --short` hanya patut menunjukkan fail dalam folder app anda. Pada GitLab, jika `git push` memberi ralat, guna `git push gitlab main`.
+
+**Trivy** boleh gagal kerana pengecualian (`.trivyignore`) belum dalam repo (Makmal 6.1 Langkah 4), atau manifest `k8s/` masih asal: pembaikannya ada dalam Modul 7. Pipeline akan lulus sepenuhnya selepas Modul 7.
 
 > **Harbor dan Trivy CLI boleh berbeza pendapat.** Pintu `imej` kita gagal pada **Critical** (Trivy CLI), manakala polisi Harbor menyekat capaian pada **High** (pengimbas Trivy dalam Harbor, versi dan pangkalan data vulnerabilitynya sendiri). Imej yang bersih mengikut CLI boleh disekat oleh Harbor dengan HTTP 412 pada langkah tandatangan. Itu bukan pepijat pipeline: dua alat, dua pangkalan data. Baiki vulnerability yang Harbor tunjuk, atau (untuk vulnerability tanpa pembaikan) gunakan allowlist projek dengan tarikh tamat.
 
@@ -420,7 +683,20 @@ Langkah baharu itu ialah **suntikan skrip**: `${{ ... }}` diganti **sebelum** sh
 ```
 </details>
 
-**Branch protection.** Dalam GitHub: **Settings → Branches → Add rule** untuk `main`. Hidupkan: *Require a pull request before merging*, *Require status checks to pass* (pilih `imbas`) dan *Require review from Code Owners*. Cipta fail `.github/CODEOWNERS` dengan baris `* @NAMA_ANDA`.
+**Langkah 1: fail `CODEOWNERS`.** Fail ini menamakan siapa yang mesti menyemak perubahan. `*` bermaksud semua fail; gantikan `NAMA_ANDA` dengan nama pengguna GitHub anda. Cipta dan tolak **sebelum** menghidupkan branch protection, kerana selepas itu anda tidak boleh menolak terus ke `main`:
+
+```bash
+mkdir -p .github
+echo "* @NAMA_ANDA" > .github/CODEOWNERS
+cat .github/CODEOWNERS
+git add .github/CODEOWNERS
+git commit -m "Tambah CODEOWNERS"
+git push
+```
+
+**Sahkan.** Buka `.github/CODEOWNERS` di GitHub. Jika nama pengguna salah, GitHub memaparkan amaran pada fail itu (*Unknown owner*); betulkan dan tolak semula.
+
+**Langkah 2: branch protection.** Dalam GitHub: **Settings → Branches → Add rule** (atau *Add branch ruleset*) untuk `main`. Hidupkan: *Require a pull request before merging*, *Require status checks to pass* (pilih `imbas`; ia hanya muncul dalam senarai selepas pipeline pernah berjalan) dan *Require review from Code Owners*.
 
 Selepas ini tiada sesiapa (termasuk anda) boleh menolak terus ke `main`; semua perubahan melalui PR yang lulus `imbas`.
 
@@ -488,12 +764,21 @@ Selepas ini semua perubahan ke `main` melalui merge request, dan merge request i
 
    ```bash
    git switch -c uji-pintu
+   APP_DIR=aspnet-app      # Trek B: APP_DIR=laravel-app
    echo 'api_key = "Zq8w3kLm2Pv9Xb7Nc4Rt6Yh1"' > "$APP_DIR/rahsia.txt"
+   git add "$APP_DIR/rahsia.txt"
+   git commit --no-verify -m "Uji pintu: tambah secret palsu"
    ```
 
-   Gantikan `$APP_DIR` dengan `aspnet-app` atau `laravel-app`. Commit (pre-commit hook Modul 1 akan menyekatnya; guna `--no-verify` untuk ujian ini), dan tolak cawangan itu.
+   Hook pre-commit Modul 1 akan menyekat commit ini; `--no-verify` melangkaunya untuk ujian ini sahaja. Tolak cawangan itu: `git push -u origin uji-pintu` (GitHub) atau `git push -u gitlab uji-pintu` (GitLab).
 2. Buka *pull request* (GitHub) atau *merge request* (GitLab) ke `main`. Lihat langkah/job Gitleaks (`secret-detection`): ia mesti **merah**.
 3. Buang fail itu dalam commit baharu, tolak semula. **Adakah ia hijau?** Cuba dan perhatikan.
+
+   ```bash
+   git rm "$APP_DIR/rahsia.txt"
+   git commit -m "Buang secret palsu"
+   git push
+   ```
 4. Buang commit yang mengandungi secret daripada **sejarah** cawangan, dan tolak dengan paksa:
 
    ```bash
