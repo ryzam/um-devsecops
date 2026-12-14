@@ -7690,6 +7690,36 @@ git remote get-url origin &amp;&amp; git remote set-url origin &quot;$GL/$U/devs
 git remote -v
 </code></pre></div>
 <p>Jika <code>git remote rename origin github</code> memberi <code>error: remote github already exists</code>, langkah ini sudah dibuat: jalankan <code>git remote set-url origin "$GL/$U/devsecops-lab.git"</code> sahaja.</p>
+<p><strong>Bermula dengan folder baharu, bukan <code>~/devsecops-lab</code>?</strong> Jika anda mencipta folder baharu sendiri (contohnya <code>~/modul-cicd</code> dengan <code>git init</code>) dan mahu mengambil bahan lab dari GitHub instruktur ke dalamnya, <code>git pull github main</code> biasa gagal dengan <code>fatal: refusing to merge unrelated histories</code>. Sebabnya, folder baharu itu mempunyai sejarah git sendiri (atau commit pertamanya sendiri) yang tidak berkongsi commit dengan repo instruktur, jadi Git enggan menggabungkannya tanpa kebenaran jelas. Ingat: folder baharu tidak mengandungi pembaikan Modul 1 hingga 5 yang ada dalam <code>~/devsecops-lab</code>.</p>
+<p><strong>Cara A (disyorkan): tarik seluruh repo lab dan benarkan sejarah berbeza.</strong> Dari folder baharu anda (<code>GL</code> dan <code>U</code> seperti di atas):</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/modul-cicd                       # folder baharu anda
+git branch -M main                    # pastikan cawangan bernama main (git init lama memberi master)
+git remote -v
+git remote add github https://github.com/ryzam/um-devsecops-lab.git
+git remote get-url origin &gt;/dev/null 2&gt;&amp;1 || git remote add origin &quot;$GL/$U/devsecops-lab.git&quot;
+git pull github main --no-rebase --no-edit --allow-unrelated-histories
+git push -u origin main
+</code></pre></div>
+<p><code>--allow-unrelated-histories</code> memberitahu Git bahawa anda sengaja menggabungkan dua sejarah yang tidak berkaitan; Git mencipta satu <em>merge commit</em> yang menyatukan fail anda dengan fail repo lab. Bendera ini hanya perlu sekali: selepas gabungan pertama, <code>git pull github main --no-rebase --no-edit</code> biasa berfungsi.</p>
+<p><strong>Sahkan.</strong> <code>ls</code> menunjukkan <code>aspnet-app</code>, <code>laravel-app</code>, <code>k8s</code>, <code>terraform</code> dan <code>gitlab-ci.yml</code>. <code>git remote -v</code> menunjukkan <code>github</code> ke repo instruktur dan <code>origin</code> ke GitLab anda, dan <code>git push</code> berakhir dengan <code>branch 'main' set up to track 'origin/main'</code>.</p>
+<p><strong>Jika fail bertindih.</strong> Jika folder baharu anda sudah ada fail dengan nama yang sama seperti dalam repo lab (contohnya <code>README.md</code> atau <code>.gitignore</code>), <code>git pull</code> berhenti dengan <code>CONFLICT (add/add): Merge conflict in &lt;fail&gt;</code> dan <code>Automatic merge failed</code>. Selesaikan konflik sebelum push:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git status                            # senarai fail bertanda &quot;both added&quot;
+# buka setiap fail itu, pilih kandungan yang betul, dan buang penanda &lt;&lt;&lt;&lt;&lt;&lt;&lt; ======= &gt;&gt;&gt;&gt;&gt;&gt;&gt;
+# atau ambil versi repo lab sepenuhnya:  git checkout --theirs &lt;fail&gt;
+# atau kekalkan versi anda sepenuhnya:   git checkout --ours &lt;fail&gt;
+git add &lt;fail&gt;
+git commit --no-edit
+git push -u origin main
+</code></pre></div>
+<p>Jika <code>git pull</code> memberi <code>untracked working tree files would be overwritten by merge</code>, fail itu belum di-commit dalam folder anda: commit dahulu (<code>git add -A &amp;&amp; git commit -m "Fail saya"</code>) atau alihkannya keluar, kemudian ulang <code>git pull</code>.</p>
+<p><strong>Cara B (alternatif): ambil beberapa fail sahaja.</strong> Jika anda hanya perlukan fail tertentu (contohnya fail pipeline) tanpa menggabungkan sejarah:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git remote add github https://github.com/ryzam/um-devsecops-lab.git   # jika belum ada
+git fetch github
+git checkout github/main -- gitlab-ci.yml keselamatan.yml laravel-hash.patch
+git add gitlab-ci.yml keselamatan.yml laravel-hash.patch
+git commit -m &quot;Ambil fail Modul 6 daripada repo lab&quot;
+</code></pre></div>
+<p>Fail disalin dalam bentuk tepat seperti dalam repo lab, tetapi tiada sejarah yang digabung: untuk kemas kini kemudian, ulang <code>git fetch github</code> dan <code>git checkout github/main -- &lt;fail&gt;</code>. Pipeline penuh memerlukan folder app (<code>aspnet-app</code> atau <code>laravel-app</code>), <code>k8s</code> dan <code>terraform</code>, jadi untuk Modul 6 penuh, guna Cara A.</p>
 <p><strong>Langkah 0d: pengesahan Git ke GitLab.</strong> Git meminta <em>Username</em> dan <em>Password</em> semasa push. Gunakan nama pengguna GitLab anda dan <strong>kata laluan GitLab</strong> anda. Jika akaun anda menggunakan pengesahan dua faktor (2FA), atau kata laluan ditolak walaupun betul di pelayar, guna <strong>personal access token</strong> sebagai ganti kata laluan:</p>
 <ol>
 <li>Di GitLab: avatar anda → <strong>Edit profile</strong> → <strong>Access tokens</strong> (dalam versi baharu: <em>Personal access tokens</em>) → <strong>Add new token</strong>.</li>
@@ -7744,6 +7774,16 @@ git rev-parse main
 <td><code>remote: The project you were looking for could not be found</code></td>
 <td>Namespace atau nama projek dalam URL salah, atau anda tiada akses</td>
 <td>Bandingkan URL <code>git remote -v</code> dengan alamat projek dalam pelayar, huruf demi huruf</td>
+</tr>
+<tr>
+<td><code>fatal: refusing to merge unrelated histories</code></td>
+<td>Anda menarik dari <code>github</code> ke dalam folder baharu (<code>git init</code>) atau projek yang sejarahnya tidak berkongsi commit dengan repo lab</td>
+<td>Cara A di atas: <code>git pull github main --no-rebase --no-edit --allow-unrelated-histories</code>, selesaikan konflik jika ada, kemudian <code>git push -u origin main</code>. Untuk beberapa fail sahaja: Cara B (<code>git fetch github</code> dan <code>git checkout github/main -- &lt;fail&gt;</code>)</td>
+</tr>
+<tr>
+<td><code>CONFLICT (add/add)</code> atau <code>Automatic merge failed</code></td>
+<td>Fail dengan nama sama wujud dalam folder anda dan dalam repo lab</td>
+<td><code>git status</code>, betulkan setiap fail <em>both added</em> (atau <code>git checkout --theirs &lt;fail&gt;</code> / <code>--ours &lt;fail&gt;</code>), <code>git add &lt;fail&gt;</code>, <code>git commit --no-edit</code></td>
 </tr>
 <tr>
 <td><code>! [rejected] main -&gt; main (fetch first)</code></td>

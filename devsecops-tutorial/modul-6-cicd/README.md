@@ -188,6 +188,50 @@ git remote -v
 
 Jika `git remote rename origin github` memberi `error: remote github already exists`, langkah ini sudah dibuat: jalankan `git remote set-url origin "$GL/$U/devsecops-lab.git"` sahaja.
 
+**Bermula dengan folder baharu, bukan `~/devsecops-lab`?** Jika anda mencipta folder baharu sendiri (contohnya `~/modul-cicd` dengan `git init`) dan mahu mengambil bahan lab dari GitHub instruktur ke dalamnya, `git pull github main` biasa gagal dengan `fatal: refusing to merge unrelated histories`. Sebabnya, folder baharu itu mempunyai sejarah git sendiri (atau commit pertamanya sendiri) yang tidak berkongsi commit dengan repo instruktur, jadi Git enggan menggabungkannya tanpa kebenaran jelas. Ingat: folder baharu tidak mengandungi pembaikan Modul 1 hingga 5 yang ada dalam `~/devsecops-lab`.
+
+**Cara A (disyorkan): tarik seluruh repo lab dan benarkan sejarah berbeza.** Dari folder baharu anda (`GL` dan `U` seperti di atas):
+
+```bash
+cd ~/modul-cicd                       # folder baharu anda
+git branch -M main                    # pastikan cawangan bernama main (git init lama memberi master)
+git remote -v
+git remote add github https://github.com/ryzam/um-devsecops-lab.git
+git remote get-url origin >/dev/null 2>&1 || git remote add origin "$GL/$U/devsecops-lab.git"
+git pull github main --no-rebase --no-edit --allow-unrelated-histories
+git push -u origin main
+```
+
+`--allow-unrelated-histories` memberitahu Git bahawa anda sengaja menggabungkan dua sejarah yang tidak berkaitan; Git mencipta satu *merge commit* yang menyatukan fail anda dengan fail repo lab. Bendera ini hanya perlu sekali: selepas gabungan pertama, `git pull github main --no-rebase --no-edit` biasa berfungsi.
+
+**Sahkan.** `ls` menunjukkan `aspnet-app`, `laravel-app`, `k8s`, `terraform` dan `gitlab-ci.yml`. `git remote -v` menunjukkan `github` ke repo instruktur dan `origin` ke GitLab anda, dan `git push` berakhir dengan `branch 'main' set up to track 'origin/main'`.
+
+**Jika fail bertindih.** Jika folder baharu anda sudah ada fail dengan nama yang sama seperti dalam repo lab (contohnya `README.md` atau `.gitignore`), `git pull` berhenti dengan `CONFLICT (add/add): Merge conflict in <fail>` dan `Automatic merge failed`. Selesaikan konflik sebelum push:
+
+```bash
+git status                            # senarai fail bertanda "both added"
+# buka setiap fail itu, pilih kandungan yang betul, dan buang penanda <<<<<<< ======= >>>>>>>
+# atau ambil versi repo lab sepenuhnya:  git checkout --theirs <fail>
+# atau kekalkan versi anda sepenuhnya:   git checkout --ours <fail>
+git add <fail>
+git commit --no-edit
+git push -u origin main
+```
+
+Jika `git pull` memberi `untracked working tree files would be overwritten by merge`, fail itu belum di-commit dalam folder anda: commit dahulu (`git add -A && git commit -m "Fail saya"`) atau alihkannya keluar, kemudian ulang `git pull`.
+
+**Cara B (alternatif): ambil beberapa fail sahaja.** Jika anda hanya perlukan fail tertentu (contohnya fail pipeline) tanpa menggabungkan sejarah:
+
+```bash
+git remote add github https://github.com/ryzam/um-devsecops-lab.git   # jika belum ada
+git fetch github
+git checkout github/main -- gitlab-ci.yml keselamatan.yml laravel-hash.patch
+git add gitlab-ci.yml keselamatan.yml laravel-hash.patch
+git commit -m "Ambil fail Modul 6 daripada repo lab"
+```
+
+Fail disalin dalam bentuk tepat seperti dalam repo lab, tetapi tiada sejarah yang digabung: untuk kemas kini kemudian, ulang `git fetch github` dan `git checkout github/main -- <fail>`. Pipeline penuh memerlukan folder app (`aspnet-app` atau `laravel-app`), `k8s` dan `terraform`, jadi untuk Modul 6 penuh, guna Cara A.
+
 **Langkah 0d: pengesahan Git ke GitLab.** Git meminta *Username* dan *Password* semasa push. Gunakan nama pengguna GitLab anda dan **kata laluan GitLab** anda. Jika akaun anda menggunakan pengesahan dua faktor (2FA), atau kata laluan ditolak walaupun betul di pelayar, guna **personal access token** sebagai ganti kata laluan:
 
 1. Di GitLab: avatar anda → **Edit profile** → **Access tokens** (dalam versi baharu: *Personal access tokens*) → **Add new token**.
@@ -220,6 +264,8 @@ git rev-parse main
 | `SSL routines::wrong version number` atau `Empty reply from server` | Skema atau port salah: contohnya `https://` pada port HTTP, atau port tertinggal | Guna alamat **tepat** seperti dalam pelayar: `git remote set-url origin <url-gitlab-anda>/<pengguna>/devsecops-lab.git` |
 | `HTTP Basic: Access denied` atau `Authentication failed` | Kata laluan salah, akaun ada 2FA, atau Git menggunakan kelayakan lama yang disimpan | Guna personal access token (Langkah 0d). Kosongkan kelayakan lama: `git credential-cache exit` |
 | `remote: The project you were looking for could not be found` | Namespace atau nama projek dalam URL salah, atau anda tiada akses | Bandingkan URL `git remote -v` dengan alamat projek dalam pelayar, huruf demi huruf |
+| `fatal: refusing to merge unrelated histories` | Anda menarik dari `github` ke dalam folder baharu (`git init`) atau projek yang sejarahnya tidak berkongsi commit dengan repo lab | Cara A di atas: `git pull github main --no-rebase --no-edit --allow-unrelated-histories`, selesaikan konflik jika ada, kemudian `git push -u origin main`. Untuk beberapa fail sahaja: Cara B (`git fetch github` dan `git checkout github/main -- <fail>`) |
+| `CONFLICT (add/add)` atau `Automatic merge failed` | Fail dengan nama sama wujud dalam folder anda dan dalam repo lab | `git status`, betulkan setiap fail *both added* (atau `git checkout --theirs <fail>` / `--ours <fail>`), `git add <fail>`, `git commit --no-edit` |
 | `! [rejected] main -> main (fetch first)` | Projek dicipta dengan README, jadi GitLab sudah ada commit yang tiada pada laptop | Paling mudah: padam projek (**Settings → General → Advanced → Delete project**) dan cipta semula tanpa README. Atau gabungkan: `git pull --no-rebase --allow-unrelated-histories origin main`, kemudian push semula |
 | `You are not allowed to push code to protected branches` | Peranan anda dalam projek bukan *Maintainer*/*Owner*, atau `main` dilindungi dengan *No one* untuk push | Pemilik projek boleh push. Untuk push pertama, semak **Settings → Repository → Protected branches** |
 | `Invalid username or token. Password authentication is not supported` | Anda menolak ke GitHub instruktur (`origin` masih menunjuk ke `github.com/ryzam/...`), bukan GitLab | Jalankan `git remote -v`. Jika `origin` ialah GitHub instruktur, ulang Langkah 0c |
