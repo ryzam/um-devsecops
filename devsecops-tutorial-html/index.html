@@ -7712,6 +7712,25 @@ git commit --no-edit
 git push -u origin main
 </code></pre></div>
 <p>Jika <code>git pull</code> memberi <code>untracked working tree files would be overwritten by merge</code>, fail itu belum di-commit dalam folder anda: commit dahulu (<code>git add -A &amp;&amp; git commit -m "Fail saya"</code>) atau alihkannya keluar, kemudian ulang <code>git pull</code>.</p>
+<p><strong>Pasang semula hook pre-commit (folder baharu sahaja).</strong> Hook Gitleaks daripada <a href="#m1-makmal-1-5-pre-commit-hook">Makmal 1.5</a> berada dalam <code>.git/hooks/</code> di <code>~/devsecops-lab</code>. Folder itu tidak ikut <code>git pull</code>, <code>git push</code> atau klon, jadi folder baharu anda <strong>tiada hook</strong>. Ia juga tiada <code>alat.sh</code>, kerana fail itu tidak di-commit. Dari akar folder baharu:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cp ~/um-devsecops/devsecops-tutorial/00-persediaan/alat.sh .
+cat &gt; .git/hooks/pre-commit &lt;&lt;'EOF'
+#!/usr/bin/env bash
+source &quot;$(git rev-parse --show-toplevel)/alat.sh&quot; &gt;/dev/null
+gitleaks git --pre-commit --staged --redact --no-banner
+EOF
+chmod +x .git/hooks/pre-commit
+</code></pre></div>
+<p><strong>Sahkan.</strong> Cuba commit secret palsu. Commit mesti <strong>ditolak</strong> oleh hook (<code>leaks found</code>, <code>exit=1</code>). Kemudian buang fail ujian itu:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">echo 'api_key = &quot;Zq8w3kLm2Pv9Xb7Nc4Rt6Yh1&quot;' &gt; uji-hook.txt
+git add uji-hook.txt
+git commit -m &quot;uji hook&quot;; echo &quot;exit=$?&quot;
+git rm -q --cached uji-hook.txt &amp;&amp; rm uji-hook.txt
+</code></pre></div>
+<p>Jika <code>exit=0</code> (commit berjaya), hook tidak berjalan: semak <code>ls -l .git/hooks/pre-commit</code> (mesti boleh dilaksana, <code>-rwx</code>), kemudian buang commit itu dengan <code>git reset --hard HEAD~1</code>.</p>
+<blockquote>
+<p>Hook hanya berjalan pada laptop anda, dan boleh dilangkau dengan <code>--no-verify</code>. Pipeline tidak menjalankan hook ini. Kawalan setara di server ialah job Gitleaks (<code>secret-detection</code>), yang mengimbas seluruh sejarah. Makmal 6.5 menguji kawalan itu.</p>
+</blockquote>
 <p><strong>Cara B (alternatif): ambil beberapa fail sahaja.</strong> Jika anda hanya perlukan fail tertentu (contohnya fail pipeline) tanpa menggabungkan sejarah:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git remote add github https://github.com/ryzam/um-devsecops-lab.git   # jika belum ada
 git fetch github
@@ -8407,7 +8426,7 @@ echo 'api_key = "Zq8w3kLm2Pv9Xb7Nc4Rt6Yh1"' &gt; "$APP_DIR/rahsia.txt"
 git add "$APP_DIR/rahsia.txt"
 git commit --no-verify -m "Uji pintu: tambah secret palsu"
 </code></pre></div>
-<p>Hook pre-commit Modul 1 akan menyekat commit ini; <code>--no-verify</code> melangkaunya untuk ujian ini sahaja. Tolak cawangan itu: <code>git push -u origin uji-pintu</code> (GitHub dan GitLab).
+<p>Hook pre-commit (Makmal 1.5, atau dipasang semula dalam 6.1 Langkah 0 jika anda bermula dengan folder baharu) menyekat commit ini; <code>--no-verify</code> melangkaunya untuk ujian ini sahaja. Ini meniru pembangun yang tiada hook atau melangkaunya. Hook hanya ada pada laptop, jadi pipeline mesti menangkap secret itu sendiri. Tolak cawangan itu: <code>git push -u origin uji-pintu</code> (GitHub dan GitLab).
 2. Buka <em>pull request</em> (GitHub) atau <em>merge request</em> (GitLab) ke <code>main</code>. Lihat langkah/job Gitleaks (<code>secret-detection</code>): ia mesti <strong>merah</strong>.
 3. Buang fail itu dalam commit baharu, tolak semula. <strong>Adakah ia hijau?</strong> Cuba dan perhatikan.</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">git rm "$APP_DIR/rahsia.txt"

@@ -220,6 +220,31 @@ git push -u origin main
 
 Jika `git pull` memberi `untracked working tree files would be overwritten by merge`, fail itu belum di-commit dalam folder anda: commit dahulu (`git add -A && git commit -m "Fail saya"`) atau alihkannya keluar, kemudian ulang `git pull`.
 
+**Pasang semula hook pre-commit (folder baharu sahaja).** Hook Gitleaks daripada [Makmal 1.5](../modul-1-secret/README.md#makmal-1-5-pre-commit-hook) berada dalam `.git/hooks/` di `~/devsecops-lab`. Folder itu tidak ikut `git pull`, `git push` atau klon, jadi folder baharu anda **tiada hook**. Ia juga tiada `alat.sh`, kerana fail itu tidak di-commit. Dari akar folder baharu:
+
+```bash
+cp ~/um-devsecops/devsecops-tutorial/00-persediaan/alat.sh .
+cat > .git/hooks/pre-commit <<'EOF'
+#!/usr/bin/env bash
+source "$(git rev-parse --show-toplevel)/alat.sh" >/dev/null
+gitleaks git --pre-commit --staged --redact --no-banner
+EOF
+chmod +x .git/hooks/pre-commit
+```
+
+**Sahkan.** Cuba commit secret palsu. Commit mesti **ditolak** oleh hook (`leaks found`, `exit=1`). Kemudian buang fail ujian itu:
+
+```bash
+echo 'api_key = "Zq8w3kLm2Pv9Xb7Nc4Rt6Yh1"' > uji-hook.txt
+git add uji-hook.txt
+git commit -m "uji hook"; echo "exit=$?"
+git rm -q --cached uji-hook.txt && rm uji-hook.txt
+```
+
+Jika `exit=0` (commit berjaya), hook tidak berjalan: semak `ls -l .git/hooks/pre-commit` (mesti boleh dilaksana, `-rwx`), kemudian buang commit itu dengan `git reset --hard HEAD~1`.
+
+> Hook hanya berjalan pada laptop anda, dan boleh dilangkau dengan `--no-verify`. Pipeline tidak menjalankan hook ini. Kawalan setara di server ialah job Gitleaks (`secret-detection`), yang mengimbas seluruh sejarah. Makmal 6.5 menguji kawalan itu.
+
 **Cara B (alternatif): ambil beberapa fail sahaja.** Jika anda hanya perlukan fail tertentu (contohnya fail pipeline) tanpa menggabungkan sejarah:
 
 ```bash
@@ -958,7 +983,7 @@ Selepas ini semua perubahan ke `main` melalui merge request, dan merge request i
    git commit --no-verify -m "Uji pintu: tambah secret palsu"
    ```
 
-   Hook pre-commit Modul 1 akan menyekat commit ini; `--no-verify` melangkaunya untuk ujian ini sahaja. Tolak cawangan itu: `git push -u origin uji-pintu` (GitHub dan GitLab).
+   Hook pre-commit (Makmal 1.5, atau dipasang semula dalam 6.1 Langkah 0 jika anda bermula dengan folder baharu) menyekat commit ini; `--no-verify` melangkaunya untuk ujian ini sahaja. Ini meniru pembangun yang tiada hook atau melangkaunya. Hook hanya ada pada laptop, jadi pipeline mesti menangkap secret itu sendiri. Tolak cawangan itu: `git push -u origin uji-pintu` (GitHub dan GitLab).
 2. Buka *pull request* (GitHub) atau *merge request* (GitLab) ke `main`. Lihat langkah/job Gitleaks (`secret-detection`): ia mesti **merah**.
 3. Buang fail itu dalam commit baharu, tolak semula. **Adakah ia hijau?** Cuba dan perhatikan.
 
