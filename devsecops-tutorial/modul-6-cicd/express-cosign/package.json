@@ -1,0 +1,13 @@
+{
+  "name": "express-cosign",
+  "version": "1.0.0",
+  "description": "App Express ringkas untuk menguji tandatangan imej dengan cosign",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

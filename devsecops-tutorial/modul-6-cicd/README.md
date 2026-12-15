@@ -708,6 +708,58 @@ Di GitLab: **Settings → CI/CD → Variables → Add variable**:
 
 **Kenapa.** Kunci yang sama menandatangani secara setempat (makmal ini) dan dalam pipeline, jadi `cosign.pub` yang sama mengesahkan kedua-duanya, termasuk dalam pintu admission Modul 7. `cosign.key` kekal pada laptop anda dan dalam secret platform sahaja, **tidak** dalam git (Makmal 6.1 Langkah 2).
 
+
+### 6.2 Langkah 7 (pilihan): latih cosign dengan app Express ringkas
+
+**Apa.** Satu app Node.js Express yang sangat kecil (`express-cosign/`: `GET /` dan `GET /health` pada port 3000, pengguna bukan root, `HEALTHCHECK`). Gunakannya untuk mengulang Langkah 3 dan 4 pada imej yang anda bina sendiri dari awal, tanpa menyentuh imej `:selamat` app lab.
+
+**Kenapa.** Imej ini kecil dan cepat dibina, jadi anda boleh mengulang kitaran bina, tolak, tandatangan dan sahkan beberapa kali dan melihat bahawa tandatangan melekat pada **digest**: setiap binaan yang berbeza perlu ditandatangani semula.
+
+Tarik bahan tutorial terkini, kemudian salin folder app ke **akar repo lab anda** (`~/devsecops-lab`, atau `~/modul-cicd` jika anda bermula dengan folder baharu), tempat `cosign.key` dan `cosign.pub` dijana dalam Langkah 2:
+
+```bash
+cd ~/um-devsecops && git pull --no-rebase --no-edit
+cd ~/devsecops-lab                      # atau ~/modul-cicd
+cp -r ~/um-devsecops/devsecops-tutorial/modul-6-cicd/express-cosign .
+ls -A express-cosign
+```
+
+**Sahkan.** `ls -A` menunjukkan `Dockerfile`, `server.js`, `healthcheck.js`, `package.json`, `package-lock.json`, `.dockerignore` dan `.gitignore`.
+
+Bina dan uji secara setempat:
+
+```bash
+P=peserta03   # nombor anda
+IMG=harbor.lab.test/$P/express-cosign:1.0
+docker buildx build --provenance=false --sbom=false --load -t $IMG express-cosign
+docker run -d --name express-cosign -p 3000:3000 $IMG
+sleep 5
+curl -s localhost:3000/; echo
+curl -s localhost:3000/health; echo
+docker exec express-cosign id
+docker rm -f express-cosign
+```
+
+**Sahkan.** `curl` pertama memulangkan `{"mesej":"Hello dari express-cosign","versi":"1.0.0"}`, yang kedua `{"status":"ok"}`, dan `id` mencetak `uid=1000(node)` (bukan root). Jika port 3000 sudah digunakan, guna `-p 3001:3000` dan `curl localhost:3001`.
+
+Tolak, tandatangan dan sahkan (sama seperti Langkah 3):
+
+```bash
+docker login harbor.lab.test -u $P
+docker push $IMG
+sleep 20                                 # tunggu imbasan Harbor selesai
+D=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' $IMG)
+REF=${IMG%:*}@$D
+echo $REF
+cosign sign --key cosign.key --yes --new-bundle-format=false --use-signing-config=false "$REF"
+cosign verify --key cosign.pub "$REF" | head -c 300; echo
+cosign tree "$REF"
+```
+
+**Sahkan.** `cosign verify` mencetak JSON yang mengandungi `"docker-manifest-digest":"sha256:..."` sama dengan `$D`, dan `cosign tree` menunjukkan satu tag `sha256-....sig`. Di Harbor, repositori `express-cosign` kini ada imej bertanda tandatangan. Untuk melihat kegagalan, ulang Langkah 4 dengan `APP=express-cosign`: imej berlabel `belum-sah` memberi `no signatures found`.
+
+> Jika folder `express-cosign/` tiada selepas `git pull`, semak `git -C ~/um-devsecops log -1`; jika masih tiada, beritahu instruktur. Folder ini boleh di-commit ke repo lab anda; `cosign.key` tetap diabaikan oleh `.gitignore`.
+
 ---
 
 ## Makmal 6.3: Jalankan pipeline

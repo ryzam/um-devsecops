@@ -174,7 +174,7 @@ def files_html(mid, mdir):
             continue
         for f in sorted(fn):
             rel = os.path.relpath(os.path.join(dp, f), SRC)
-            if f == "README.md" or (mdir == ""):
+            if f in ("README.md", "package-lock.json") or (mdir == ""):
                 continue
             items.append(rel)
     if not items:
