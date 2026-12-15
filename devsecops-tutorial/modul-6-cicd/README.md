@@ -711,20 +711,19 @@ Di GitLab: **Settings → CI/CD → Variables → Add variable**:
 
 ### 6.2 Langkah 7 (pilihan): latih cosign dengan app Express ringkas
 
-**Apa.** Satu app Node.js Express yang sangat kecil (`express-cosign/`: `GET /` dan `GET /health` pada port 3000, pengguna bukan root, `HEALTHCHECK`). Gunakannya untuk mengulang Langkah 3 dan 4 pada imej yang anda bina sendiri dari awal, tanpa menyentuh imej `:selamat` app lab.
+**Apa.** Satu app Node.js Express yang sangat kecil (`express-cosign/` dalam repo lab: `GET /` dan `GET /health` pada port 3000, pengguna bukan root, `HEALTHCHECK`). Gunakannya untuk mengulang Langkah 3 dan 4 pada imej yang anda bina sendiri dari awal, tanpa menyentuh imej `:selamat` app lab.
 
 **Kenapa.** Imej ini kecil dan cepat dibina, jadi anda boleh mengulang kitaran bina, tolak, tandatangan dan sahkan beberapa kali dan melihat bahawa tandatangan melekat pada **digest**: setiap binaan yang berbeza perlu ditandatangani semula.
 
-Tarik bahan tutorial terkini, kemudian salin folder app ke **akar repo lab anda** (`~/devsecops-lab`, atau `~/modul-cicd` jika anda bermula dengan folder baharu), tempat `cosign.key` dan `cosign.pub` dijana dalam Langkah 2:
+Folder `express-cosign/` berada di akar repo lab instruktur. Tarik ke repo lab anda (sama seperti 6.1 Langkah 1), dari akar repo, tempat `cosign.key` dan `cosign.pub` dijana dalam Langkah 2:
 
 ```bash
-cd ~/um-devsecops && git pull --no-rebase --no-edit
-cd ~/devsecops-lab                      # atau ~/modul-cicd
-cp -r ~/um-devsecops/devsecops-tutorial/modul-6-cicd/express-cosign .
+cd ~/devsecops-lab                      # atau ~/modul-cicd jika anda bermula dengan folder baharu
+git pull --no-rebase --no-edit github main
 ls -A express-cosign
 ```
 
-**Sahkan.** `ls -A` menunjukkan `Dockerfile`, `server.js`, `healthcheck.js`, `package.json`, `package-lock.json`, `.dockerignore` dan `.gitignore`.
+**Sahkan.** `ls -A` menunjukkan `Dockerfile`, `server.js`, `healthcheck.js`, `package.json`, `package-lock.json`, `.dockerignore` dan `.gitignore`. Jika `git pull` berhenti dengan `untracked working tree files would be overwritten by merge`, anda pernah menyalin folder ini sendiri: alihkan dahulu (`mv express-cosign ~/express-cosign-lama`), kemudian ulang `git pull`. Jangan klon semula repo lab.
 
 Bina dan uji secara setempat:
 
@@ -758,7 +757,7 @@ cosign tree "$REF"
 
 **Sahkan.** `cosign verify` mencetak JSON yang mengandungi `"docker-manifest-digest":"sha256:..."` sama dengan `$D`, dan `cosign tree` menunjukkan satu tag `sha256-....sig`. Di Harbor, repositori `express-cosign` kini ada imej bertanda tandatangan. Untuk melihat kegagalan, ulang Langkah 4 dengan `APP=express-cosign`: imej berlabel `belum-sah` memberi `no signatures found`.
 
-> Jika folder `express-cosign/` tiada selepas `git pull`, semak `git -C ~/um-devsecops log -1`; jika masih tiada, beritahu instruktur. Folder ini boleh di-commit ke repo lab anda; `cosign.key` tetap diabaikan oleh `.gitignore`.
+> Jika folder `express-cosign/` tiada selepas `git pull`, semak `git remote -v` (remote `github` mesti menunjuk ke `ryzam/um-devsecops-lab`, 6.1 Langkah 0); jika masih tiada, beritahu instruktur. Folder ini menjadi sebahagian repo lab anda; `cosign.key` tetap diabaikan oleh `.gitignore`.
 
 ---
 

@@ -8265,15 +8265,14 @@ cosign tree $REF
 </div>
 <p><strong>Kenapa.</strong> Kunci yang sama menandatangani secara setempat (makmal ini) dan dalam pipeline, jadi <code>cosign.pub</code> yang sama mengesahkan kedua-duanya, termasuk dalam pintu admission Modul 7. <code>cosign.key</code> kekal pada laptop anda dan dalam secret platform sahaja, <strong>tidak</strong> dalam git (Makmal 6.1 Langkah 2).</p>
 <h3 id="m6-6-2-langkah-7-pilihan-latih-cosign-dengan-app-express-ringkas"><a class="hl" href="#m6-6-2-langkah-7-pilihan-latih-cosign-dengan-app-express-ringkas">6.2 Langkah 7 (pilihan): latih cosign dengan app Express ringkas</a></h3>
-<p><strong>Apa.</strong> Satu app Node.js Express yang sangat kecil (<code>express-cosign/</code>: <code>GET /</code> dan <code>GET /health</code> pada port 3000, pengguna bukan root, <code>HEALTHCHECK</code>). Gunakannya untuk mengulang Langkah 3 dan 4 pada imej yang anda bina sendiri dari awal, tanpa menyentuh imej <code>:selamat</code> app lab.</p>
+<p><strong>Apa.</strong> Satu app Node.js Express yang sangat kecil (<code>express-cosign/</code> dalam repo lab: <code>GET /</code> dan <code>GET /health</code> pada port 3000, pengguna bukan root, <code>HEALTHCHECK</code>). Gunakannya untuk mengulang Langkah 3 dan 4 pada imej yang anda bina sendiri dari awal, tanpa menyentuh imej <code>:selamat</code> app lab.</p>
 <p><strong>Kenapa.</strong> Imej ini kecil dan cepat dibina, jadi anda boleh mengulang kitaran bina, tolak, tandatangan dan sahkan beberapa kali dan melihat bahawa tandatangan melekat pada <strong>digest</strong>: setiap binaan yang berbeza perlu ditandatangani semula.</p>
-<p>Tarik bahan tutorial terkini, kemudian salin folder app ke <strong>akar repo lab anda</strong> (<code>~/devsecops-lab</code>, atau <code>~/modul-cicd</code> jika anda bermula dengan folder baharu), tempat <code>cosign.key</code> dan <code>cosign.pub</code> dijana dalam Langkah 2:</p>
-<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/um-devsecops &amp;&amp; git pull --no-rebase --no-edit
-cd ~/devsecops-lab                      # atau ~/modul-cicd
-cp -r ~/um-devsecops/devsecops-tutorial/modul-6-cicd/express-cosign .
+<p>Folder <code>express-cosign/</code> berada di akar repo lab instruktur. Tarik ke repo lab anda (sama seperti 6.1 Langkah 1), dari akar repo, tempat <code>cosign.key</code> dan <code>cosign.pub</code> dijana dalam Langkah 2:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">cd ~/devsecops-lab                      # atau ~/modul-cicd jika anda bermula dengan folder baharu
+git pull --no-rebase --no-edit github main
 ls -A express-cosign
 </code></pre></div>
-<p><strong>Sahkan.</strong> <code>ls -A</code> menunjukkan <code>Dockerfile</code>, <code>server.js</code>, <code>healthcheck.js</code>, <code>package.json</code>, <code>package-lock.json</code>, <code>.dockerignore</code> dan <code>.gitignore</code>.</p>
+<p><strong>Sahkan.</strong> <code>ls -A</code> menunjukkan <code>Dockerfile</code>, <code>server.js</code>, <code>healthcheck.js</code>, <code>package.json</code>, <code>package-lock.json</code>, <code>.dockerignore</code> dan <code>.gitignore</code>. Jika <code>git pull</code> berhenti dengan <code>untracked working tree files would be overwritten by merge</code>, anda pernah menyalin folder ini sendiri: alihkan dahulu (<code>mv express-cosign ~/express-cosign-lama</code>), kemudian ulang <code>git pull</code>. Jangan klon semula repo lab.</p>
 <p>Bina dan uji secara setempat:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">P=peserta03   # nombor anda
 IMG=harbor.lab.test/$P/express-cosign:1.0
@@ -8299,7 +8298,7 @@ cosign tree &quot;$REF&quot;
 </code></pre></div>
 <p><strong>Sahkan.</strong> <code>cosign verify</code> mencetak JSON yang mengandungi <code>"docker-manifest-digest":"sha256:..."</code> sama dengan <code>$D</code>, dan <code>cosign tree</code> menunjukkan satu tag <code>sha256-....sig</code>. Di Harbor, repositori <code>express-cosign</code> kini ada imej bertanda tandatangan. Untuk melihat kegagalan, ulang Langkah 4 dengan <code>APP=express-cosign</code>: imej berlabel <code>belum-sah</code> memberi <code>no signatures found</code>.</p>
 <blockquote>
-<p>Jika folder <code>express-cosign/</code> tiada selepas <code>git pull</code>, semak <code>git -C ~/um-devsecops log -1</code>; jika masih tiada, beritahu instruktur. Folder ini boleh di-commit ke repo lab anda; <code>cosign.key</code> tetap diabaikan oleh <code>.gitignore</code>.</p>
+<p>Jika folder <code>express-cosign/</code> tiada selepas <code>git pull</code>, semak <code>git remote -v</code> (remote <code>github</code> mesti menunjuk ke <code>ryzam/um-devsecops-lab</code>, 6.1 Langkah 0); jika masih tiada, beritahu instruktur. Folder ini menjadi sebahagian repo lab anda; <code>cosign.key</code> tetap diabaikan oleh <code>.gitignore</code>.</p>
 </blockquote>
 <hr />
 <h2 id="m6-makmal-6-3-jalankan-pipeline"><a class="hl" href="#m6-makmal-6-3-jalankan-pipeline">Makmal 6.3: Jalankan pipeline</a><label class="done-toggle"><input type="checkbox" data-k="m6-makmal-6-3-jalankan-pipeline" data-m="m6"><span>Selesai</span></label></h2>
@@ -8841,80 +8840,6 @@ index abbb9d4..eb10677 100644
          return response(&#x27;&lt;h1&gt;Log masuk gagal&lt;/h1&gt;&#x27;, 200);
      }
      $value = base64_encode($rows[0]-&gt;name . &#x27;:&#x27; . $rows[0]-&gt;role);
-</code></pre></div></details>
-<details class="file" id="f-modul-6-cicd-express-cosign-dockerignore"><summary><span class="fname">express-cosign/.dockerignore</span><span class="fsize">106 B</span></summary><div class="code"><div class="code-bar"><span>teks</span><button type="button" class="copy">Salin</button></div><pre><code class="nohighlight">node_modules
-npm-debug.log
-.git
-.gitignore
-Dockerfile
-.dockerignore
-README.md
-cosign.key
-cosign.pub
-*.key
-</code></pre></div></details>
-<details class="file" id="f-modul-6-cicd-express-cosign-gitignore"><summary><span class="fname">express-cosign/.gitignore</span><span class="fsize">24 B</span></summary><div class="code"><div class="code-bar"><span>teks</span><button type="button" class="copy">Salin</button></div><pre><code class="nohighlight">node_modules
-cosign.key
-</code></pre></div></details>
-<details class="file" id="f-modul-6-cicd-express-cosign-dockerfile"><summary><span class="fname">express-cosign/Dockerfile</span><span class="fsize">398 B</span></summary><div class="code"><div class="code-bar"><span>teks</span><button type="button" class="copy">Salin</button></div><pre><code class="nohighlight">FROM node:22-alpine
-
-ENV NODE_ENV=production
-WORKDIR /app
-
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev &amp;&amp; npm cache clean --force
-
-COPY server.js healthcheck.js ./
-
-# Imej node sudah ada pengguna &#x27;node&#x27; (UID 1000), bukan root
-USER node
-
-EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD [&quot;node&quot;, &quot;healthcheck.js&quot;]
-
-CMD [&quot;node&quot;, &quot;server.js&quot;]
-</code></pre></div></details>
-<details class="file" id="f-modul-6-cicd-express-cosign-healthcheck-js"><summary><span class="fname">express-cosign/healthcheck.js</span><span class="fsize">262 B</span></summary><div class="code"><div class="code-bar"><span>javascript</span><button type="button" class="copy">Salin</button></div><pre><code class="language-javascript">// Dipanggil oleh HEALTHCHECK dalam Dockerfile (imej alpine tiada curl)
-require(&#x27;http&#x27;)
-  .get(&#x27;http://127.0.0.1:&#x27; + (process.env.PORT || 3000) + &#x27;/health&#x27;, (res) =&gt; {
-    process.exit(res.statusCode === 200 ? 0 : 1);
-  })
-  .on(&#x27;error&#x27;, () =&gt; process.exit(1));
-</code></pre></div></details>
-<details class="file" id="f-modul-6-cicd-express-cosign-package-json"><summary><span class="fname">express-cosign/package.json</span><span class="fsize">279 B</span></summary><div class="code"><div class="code-bar"><span>json</span><button type="button" class="copy">Salin</button></div><pre><code class="language-json">{
-  &quot;name&quot;: &quot;express-cosign&quot;,
-  &quot;version&quot;: &quot;1.0.0&quot;,
-  &quot;description&quot;: &quot;App Express ringkas untuk menguji tandatangan imej dengan cosign&quot;,
-  &quot;main&quot;: &quot;server.js&quot;,
-  &quot;private&quot;: true,
-  &quot;scripts&quot;: {
-    &quot;start&quot;: &quot;node server.js&quot;
-  },
-  &quot;dependencies&quot;: {
-    &quot;express&quot;: &quot;^5.1.0&quot;
-  }
-}
-</code></pre></div></details>
-<details class="file" id="f-modul-6-cicd-express-cosign-server-js"><summary><span class="fname">express-cosign/server.js</span><span class="fsize">534 B</span></summary><div class="code"><div class="code-bar"><span>javascript</span><button type="button" class="copy">Salin</button></div><pre><code class="language-javascript">const express = require(&#x27;express&#x27;);
-
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-app.get(&#x27;/&#x27;, (req, res) =&gt; {
-  res.json({ mesej: &#x27;Hello dari express-cosign&#x27;, versi: process.env.APP_VERSI || &#x27;1.0.0&#x27; });
-});
-
-app.get(&#x27;/health&#x27;, (req, res) =&gt; {
-  res.json({ status: &#x27;ok&#x27; });
-});
-
-const server = app.listen(PORT, () =&gt; {
-  console.log(`express-cosign mendengar pada port ${PORT}`);
-});
-
-// Tutup dengan kemas apabila container dihentikan (docker stop)
-process.on(&#x27;SIGTERM&#x27;, () =&gt; server.close(() =&gt; process.exit(0)));
 </code></pre></div></details>
 </section></section>
 <section class="module" id="m7" data-m="m7"><header class="mod-head"><p class="eyebrow">Hari 4 · 2:00 – 5:00 petang</p><h1>Modul 7: Hardening K8s, capstone dan penilaian</h1><div class="mod-prog" data-m="m7"><span class="bar"><i></i></span><span class="lbl"></span></div></header>
