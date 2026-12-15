@@ -24,6 +24,17 @@ Dalam modul ini anda akan:
 | 12:00 – 12:35 | Makmal 6.4: kerasnya pipeline |
 | 12:35 – 1:00 | Makmal 6.5: uji pintu dan semakan |
 
+## Di mana setiap makmal berjalan
+
+| Makmal | Di mana | Apa yang berlaku |
+|---|---|---|
+| 6.1 | Laptop, ditambah GitLab/GitHub (UI) | Anda sediakan fail dalam repo, tolak ke GitLab/GitHub, dan isi pembolehubah. Pipeline penuh **belum** wujud. Push dalam 6.1 hanya mungkin menjalankan pipeline ringkas Makmal 2.8 (satu job `sast`) jika `.gitlab-ci.yml` itu sudah di-commit. |
+| 6.2 | **Laptop sahaja (manual)** | Anda menjalankan `cosign` sendiri di terminal Ubuntu: tandatangan, sahkan dan lampirkan SBOM pada imej `:selamat` yang **sudah ada di Harbor** sejak Modul 4. Tiada pipeline terlibat. |
+| 6.3 | **Dalam pipeline (GitLab Runner / GitHub Actions)** | Selepas fail pipeline penuh ditolak (6.3 Langkah 2), runner yang menjalankan setiap langkah secara automatik: imbasan kod, bina imej, Trivy, SBOM, tolak ke Harbor, tunggu imbasan Harbor, dan cosign. Anda hanya memerhati di **Build → Pipelines** (atau tab **Actions**). |
+| 6.4 dan 6.5 | Pipeline, ditambah tetapan GitLab/GitHub | Anda baca fail pipeline, ubah tetapan perlindungan, dan tolak commit ujian untuk melihat pintu gagal. |
+
+Jadi langkah cosign dan SBOM dibuat **dua kali**: sekali dengan tangan di laptop (6.2, supaya anda faham setiap arahan), kemudian secara automatik oleh pipeline (6.3).
+
 ## Fail yang anda sediakan dalam modul ini
 
 Semua fail berada dalam repo lab anda, `~/devsecops-lab`. Setiap makmal di bawah memberi langkah bernombor untuk setiap fail: **di mana**, **apa isinya**, **kenapa**, dan **cara mengesahkan** sebelum anda teruskan.
@@ -521,6 +532,8 @@ git push origin main
 
 **Tujuan.** Faham tandatangan sebelum mengautomasikannya.
 
+**Di mana.** Semua arahan dalam Makmal 6.2 dijalankan **dengan tangan di laptop** (terminal Ubuntu, dari `~/devsecops-lab`). Pipeline belum menjalankan cosign; itu berlaku dalam Makmal 6.3.
+
 ### 6.2 Langkah 1: pasang cosign
 
 Pasang cosign (versi dikunci, disahkan dengan checksum). Binari dimuat turun ke folder semasa, dipasang ke `/usr/local/bin`, kemudian salinan dalam repo dibuang:
@@ -680,6 +693,8 @@ Di GitLab: **Settings → CI/CD → Variables → Add variable**:
 ## Makmal 6.3: Jalankan pipeline
 
 **Tujuan.** Mengautomasikan semua yang anda lakukan secara manual.
+
+**Di mana.** Mulai makmal ini, imbasan, binaan imej, tolakan ke Harbor dan cosign berjalan **dalam pipeline** (runner GitLab atau GitHub Actions), bukan di laptop. Pipeline penuh bermula sebaik anda menolak fail pipeline dalam Langkah 2. Arahan setempat yang tinggal dalam 6.3 (contohnya `semgrep` dalam Langkah 3) hanya untuk menyemak pembaikan sebelum menolak semula.
 
 <div class="ci ci-gh" markdown="1">
 
