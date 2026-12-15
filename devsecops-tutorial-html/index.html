@@ -8151,7 +8151,8 @@ ls cosign.key cosign.pub
 <p>Jika anda akan menggunakan GitLab dan menandakan <code>COSIGN_PASSWORD</code> sebagai <strong>Masked</strong>, kata laluan mesti sekurang-kurangnya 8 aksara tanpa aksara khas yang GitLab tidak benarkan dalam nilai bertopeng (huruf dan nombor sahaja ialah paling selamat).</p>
 </blockquote>
 <h3 id="m6-6-2-langkah-3-tandatangani-dan-sahkan-imej"><a class="hl" href="#m6-6-2-langkah-3-tandatangani-dan-sahkan-imej">6.2 Langkah 3: tandatangani dan sahkan imej</a></h3>
-<p>Tandatangani imej anda di Harbor. Tandatangan dibuat pada <strong>digest</strong> (kandungan tepat), bukan tag:</p>
+<p><strong>Imej mana?</strong> Imej <code>:selamat</code> yang anda bina di laptop dalam <a href="#m4-makmal-4-3-binaan-yang-lebih-selamat">Makmal 4.3</a> dan <strong>tolak ke Harbor</strong> dalam <a href="#m4-makmal-4-4-harbor">Makmal 4.4</a>. Arahan <code>cosign</code> berjalan di laptop, tetapi ia menandatangani imej <strong>yang berada di Harbor</strong>. cosign membaca digest imej daripada registry dan menyimpan tandatangan sebagai artifak di repositori Harbor yang sama. Imej yang hanya ada di laptop (<code>docker images</code>) tidak boleh ditandatangani dengan cara ini.</p>
+<p>Tetapkan nama imej (<code>P</code> = projek Harbor anda), kemudian semak bahawa imej itu memang ada di Harbor:</p>
 <div class="trk trk-a">
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">P=peserta03   # nombor anda
 IMG=harbor.lab.test/$P/aspnet-app:selamat
@@ -8162,6 +8163,17 @@ IMG=harbor.lab.test/$P/aspnet-app:selamat
 IMG=harbor.lab.test/$P/laravel-app:selamat
 </code></pre></div>
 </div>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">docker buildx imagetools inspect $IMG | head -3
+</code></pre></div>
+<p><strong>Sahkan.</strong> Baris pertama ialah <code>Name: harbor.lab.test/...:selamat</code>, diikuti <code>MediaType</code> dan <code>Digest: sha256:...</code>. Jika anda mendapat <code>not found</code> atau <code>unauthorized</code>, imej belum ada di Harbor (atau anda belum log masuk). Bina dan tolak dahulu dari laptop, seperti Makmal 4.3 dan 4.4:</p>
+<div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">APP=${IMG#*/*/}; APP=${APP%:*}          # aspnet-app atau laravel-app
+docker login harbor.lab.test -u $P
+docker buildx build --provenance=false --sbom=false --load -t $IMG $APP
+docker push $IMG
+sleep 20                                 # tunggu imbasan Harbor selesai
+docker buildx imagetools inspect $IMG | head -3
+</code></pre></div>
+<p>Kemudian tandatangani. Tandatangan dibuat pada <strong>digest</strong> (kandungan tepat), bukan tag:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">D=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' $IMG)
 REF=${IMG%:*}@$D
 echo $REF

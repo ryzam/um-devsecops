@@ -573,7 +573,10 @@ ls cosign.key cosign.pub
 
 ### 6.2 Langkah 3: tandatangani dan sahkan imej
 
-Tandatangani imej anda di Harbor. Tandatangan dibuat pada **digest** (kandungan tepat), bukan tag:
+**Imej mana?** Imej `:selamat` yang anda bina di laptop dalam [Makmal 4.3](../modul-4-container-iac/README.md#makmal-4-3-binaan-yang-lebih-selamat) dan **tolak ke Harbor** dalam [Makmal 4.4](../modul-4-container-iac/README.md#makmal-4-4-harbor). Arahan `cosign` berjalan di laptop, tetapi ia menandatangani imej **yang berada di Harbor**. cosign membaca digest imej daripada registry dan menyimpan tandatangan sebagai artifak di repositori Harbor yang sama. Imej yang hanya ada di laptop (`docker images`) tidak boleh ditandatangani dengan cara ini.
+
+Tetapkan nama imej (`P` = projek Harbor anda), kemudian semak bahawa imej itu memang ada di Harbor:
+
 
 <div class="trk trk-a" markdown="1">
 
@@ -592,6 +595,23 @@ IMG=harbor.lab.test/$P/laravel-app:selamat
 ```
 
 </div>
+
+```bash
+docker buildx imagetools inspect $IMG | head -3
+```
+
+**Sahkan.** Baris pertama ialah `Name: harbor.lab.test/...:selamat`, diikuti `MediaType` dan `Digest: sha256:...`. Jika anda mendapat `not found` atau `unauthorized`, imej belum ada di Harbor (atau anda belum log masuk). Bina dan tolak dahulu dari laptop, seperti Makmal 4.3 dan 4.4:
+
+```bash
+APP=${IMG#*/*/}; APP=${APP%:*}          # aspnet-app atau laravel-app
+docker login harbor.lab.test -u $P
+docker buildx build --provenance=false --sbom=false --load -t $IMG $APP
+docker push $IMG
+sleep 20                                 # tunggu imbasan Harbor selesai
+docker buildx imagetools inspect $IMG | head -3
+```
+
+Kemudian tandatangani. Tandatangan dibuat pada **digest** (kandungan tepat), bukan tag:
 
 ```bash
 D=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' $IMG)
