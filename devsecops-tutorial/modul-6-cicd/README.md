@@ -33,7 +33,7 @@ Dalam modul ini anda akan:
 | 6.3 | **Dalam pipeline (GitLab Runner / GitHub Actions)** | Selepas fail pipeline penuh ditolak (6.3 Langkah 2), runner yang menjalankan setiap langkah secara automatik: imbasan kod, bina imej, Trivy, SBOM, tolak ke Harbor, tunggu imbasan Harbor, dan cosign. Anda hanya memerhati di **Build → Pipelines** (atau tab **Actions**). |
 | 6.4 dan 6.5 | Pipeline, ditambah tetapan GitLab/GitHub | Anda baca fail pipeline, ubah tetapan perlindungan, dan tolak commit ujian untuk melihat pintu gagal. |
 
-Jadi langkah cosign dan SBOM dibuat **dua kali**: sekali dengan tangan di laptop (6.2, supaya anda faham setiap arahan), kemudian secara automatik oleh pipeline (6.3).
+Jadi anda melihat cosign dan SBOM dalam dua tempat, pada **imej yang berbeza**: dengan tangan di laptop pada imej `:selamat` dari Modul 4 (6.2, supaya anda faham setiap arahan), kemudian secara automatik oleh pipeline pada imej baharu yang dibinanya sendiri, bertag hash commit (6.3). Tiada imej yang ditandatangani dua kali.
 
 ## Fail yang anda sediakan dalam modul ini
 
@@ -611,7 +611,7 @@ sleep 20                                 # tunggu imbasan Harbor selesai
 docker buildx imagetools inspect $IMG | head -3
 ```
 
-Kemudian tandatangani. Tandatangan dibuat pada **digest** (kandungan tepat), bukan tag:
+Kemudian tandatangani. Ini tandatangan **pertama** imej ini: Modul 4 hanya membina dan menolaknya ke Harbor, tanpa cosign. Tandatangan dibuat pada **digest** (kandungan tepat), bukan tag:
 
 ```bash
 D=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' $IMG)

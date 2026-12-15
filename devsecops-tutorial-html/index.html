@@ -7418,7 +7418,7 @@ jobs:
 </tr>
 </tbody>
 </table></div>
-<p>Jadi langkah cosign dan SBOM dibuat <strong>dua kali</strong>: sekali dengan tangan di laptop (6.2, supaya anda faham setiap arahan), kemudian secara automatik oleh pipeline (6.3).</p>
+<p>Jadi anda melihat cosign dan SBOM dalam dua tempat, pada <strong>imej yang berbeza</strong>: dengan tangan di laptop pada imej <code>:selamat</code> dari Modul 4 (6.2, supaya anda faham setiap arahan), kemudian secara automatik oleh pipeline pada imej baharu yang dibinanya sendiri, bertag hash commit (6.3). Tiada imej yang ditandatangani dua kali.</p>
 <h2 id="m6-fail-yang-anda-sediakan-dalam-modul-ini"><a class="hl" href="#m6-fail-yang-anda-sediakan-dalam-modul-ini">Fail yang anda sediakan dalam modul ini</a></h2>
 <p>Semua fail berada dalam repo lab anda, <code>~/devsecops-lab</code>. Setiap makmal di bawah memberi langkah bernombor untuk setiap fail: <strong>di mana</strong>, <strong>apa isinya</strong>, <strong>kenapa</strong>, dan <strong>cara mengesahkan</strong> sebelum anda teruskan.</p>
 <div class="tbl"><table>
@@ -8173,7 +8173,7 @@ docker push $IMG
 sleep 20                                 # tunggu imbasan Harbor selesai
 docker buildx imagetools inspect $IMG | head -3
 </code></pre></div>
-<p>Kemudian tandatangani. Tandatangan dibuat pada <strong>digest</strong> (kandungan tepat), bukan tag:</p>
+<p>Kemudian tandatangani. Ini tandatangan <strong>pertama</strong> imej ini: Modul 4 hanya membina dan menolaknya ke Harbor, tanpa cosign. Tandatangan dibuat pada <strong>digest</strong> (kandungan tepat), bukan tag:</p>
 <div class="code"><div class="code-bar"><span>terminal</span><button type="button" class="copy">Salin</button></div><pre><code class="language-bash">D=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' $IMG)
 REF=${IMG%:*}@$D
 echo $REF
