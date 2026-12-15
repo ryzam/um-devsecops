@@ -46,7 +46,7 @@ Semua fail berada dalam repo lab anda, `~/devsecops-lab`. Setiap makmal di bawah
 
 ### Pipeline sebagai sasaran
 
-Pipeline CI/CD memegang **kunci kerajaan**: ia boleh membaca kod, memegang secret, menolak imej dan menyentuh produksi. Penyerang yang menguasai pipeline menguasai semua itu tanpa menyentuh app.
+Pipeline CI/CD memegang **kunci utama yang membuka semua sistem**: ia boleh membaca kod, memegang secret, menolak imej dan menyentuh produksi. Penyerang yang menguasai pipeline menguasai semua itu tanpa menyentuh app.
 
 <div class="ci ci-gh" markdown="1">
 
